@@ -4,6 +4,20 @@
   const client = window.__masna3iClient || window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   window.__masna3iClient = client;
 
+  // One document number per transfer intent. A retry of the same transfer reuses
+  // it, so the database rejects the duplicate instead of moving stock twice.
+  const pendingDocuments = new Map();
+
+  function readyDocumentNumber() {
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+    return `READY-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  }
+
+  function isDuplicateDocument(error) {
+    return error?.code === '23505' || /already exists|متسجل بالفعل/i.test(error?.message || '');
+  }
+
   function getRowContext(button) {
     const row = button.closest('tr');
     if (!row) return null;
@@ -46,11 +60,28 @@
         throw new Error(`لا يمكن تحويل ${context.pieces} قطعة؛ المتاح في WIP هو ${lots[0].remaining_pieces} فقط.`);
       }
 
+      let documentNumber = pendingDocuments.get(context.code);
+      if (!documentNumber) {
+        documentNumber = readyDocumentNumber();
+        pendingDocuments.set(context.code, documentNumber);
+      }
+
       const { error: rpcError } = await client.rpc('post_wip_to_ready', {
         p_wip_lot_id: lots[0].id,
         p_pieces: context.pieces,
+        p_document_number: documentNumber,
       });
-      if (rpcError) throw rpcError;
+      if (rpcError) {
+        if (isDuplicateDocument(rpcError)) {
+          pendingDocuments.delete(context.code);
+          alert('العملية دي كانت متسجلة بالفعل — مفيش حاجة اتكررت.');
+          location.hash = 'wip';
+          clearReadCache(); renderRoute(true);
+          return;
+        }
+        throw rpcError;
+      }
+      pendingDocuments.delete(context.code);
 
       alert(`تم تحويل ${context.pieces} قطعة إلى READY بنجاح.`);
       location.hash = 'wip';

@@ -19,6 +19,18 @@
     </div>`;
   }
 
+  function cutDocumentNumber() {
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+    return `CUT-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  }
+
+  // A retried request carries the same document number, so the database rejects
+  // the duplicate. For the operator that is a success, not a failure.
+  function isDuplicateDocument(error) {
+    return error?.code === '23505' || /already exists|متسجل بالفعل/i.test(error?.message || '');
+  }
+
   async function cuttingView() {
     const [models, inventory] = await Promise.all([
       fetchOne('models', 'id,code,name'),
@@ -45,6 +57,10 @@
 
           <label>تاريخ القص
             <input id="cutDate" type="date" value="${today()}" required />
+          </label>
+
+          <label>رقم القصة (رقم المستند)
+            <input id="cutDocumentNumber" type="text" value="${cutDocumentNumber()}" required maxlength="60" />
           </label>
 
           <label>الموديل
@@ -112,6 +128,7 @@
       submit.disabled = true;
 
       try {
+        const documentNumber = document.getElementById('cutDocumentNumber').value.trim();
         const modelId = document.getElementById('cutModel').value;
         const cuttingDate = document.getElementById('cutDate').value;
         const pieces = Number(document.getElementById('cutPieces').value);
@@ -122,6 +139,7 @@
           quantity: Number(row.querySelector('[data-cut-quantity]').value),
         }));
 
+        if (!documentNumber) throw new Error('رقم القصة مطلوب.');
         if (!modelId) throw new Error('اختر الموديل أولًا.');
         if (!cuttingDate) throw new Error('اختر تاريخ القص.');
         if (!Number.isInteger(pieces) || pieces <= 0) throw new Error('عدد القطع الفعلية يجب أن يكون رقمًا صحيحًا أكبر من صفر.');
@@ -133,6 +151,7 @@
           p_cutting_date: cuttingDate,
           p_actual_pieces: pieces,
           p_inputs: pInputs,
+          p_document_number: documentNumber,
           p_notes: notes || null,
         });
         if (error) throw error;
@@ -142,6 +161,14 @@
         status.className = 'modal-status success';
         setTimeout(() => renderRoute(true), 500);
       } catch (error) {
+        if (isDuplicateDocument(error)) {
+          status.textContent = 'القصة دي كانت متسجلة بالفعل — مفيش حاجة اتكررت.';
+          status.className = 'modal-status success';
+          setStatus('القصة دي كانت متسجلة بالفعل. الشاشة اتحدّثت.', 'info');
+          clearReadCache();
+          setTimeout(() => renderRoute(true), 900);
+          return;
+        }
         status.textContent = `تعذر تسجيل القصة: ${error.message}`;
         status.className = 'modal-status error';
         submit.disabled = false;
