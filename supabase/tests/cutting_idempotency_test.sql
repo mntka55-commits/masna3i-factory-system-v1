@@ -28,6 +28,11 @@ declare
   v_wip_retry  integer;
   v_qty        numeric(14,3);
   v_n          integer;
+  v_n_before   integer;
+  v_n_after    integer;
+  v_cut_legacy uuid;
+  v_wip_legacy uuid;
+  v_generated  text;
   v_raised     boolean;
 begin
   -- Act as a real member of the factory, so the factory-scope trigger behaves
@@ -69,9 +74,10 @@ begin
 
   select coalesce(sum(remaining_quantity), 0) into v_stock_before
   from public.inventory_layers where material_id = v_material_id;
-  v_qty := least(v_stock_before, 0.5);
-  if v_qty <= 0 then
-    raise exception 'TEST SETUP: fabric stock is zero';
+  -- Three calls below consume fabric, so keep each slice small.
+  v_qty := 0.1;
+  if v_stock_before < 0.5 then
+    raise exception 'TEST SETUP: fabric stock % is below 0.5', v_stock_before;
   end if;
 
   -- 1) first call creates the cutting operation and consumes fabric once
@@ -147,6 +153,57 @@ begin
   select count(*) into v_n from public.ready_lots where document_number = v_ready_doc;
   if v_n <> 1 then
     raise exception 'FAIL: % READY lots exist for one document', v_n;
+  end if;
+
+  -- 5) The deployed five-argument call shape (named, no document number) must
+  --    keep working after the migration.
+  select count(*) into v_n_before from public.cutting_operations;
+
+  v_cut_legacy := public.post_cutting(
+    p_model_id => v_model_id,
+    p_cutting_date => current_date,
+    p_actual_pieces => 1,
+    p_inputs => jsonb_build_array(jsonb_build_object('material_id', v_material_id, 'quantity', v_qty)),
+    p_notes => 'QA legacy five-argument call'
+  );
+  if v_cut_legacy is null then
+    raise exception 'FAIL: the five-argument call shape no longer works';
+  end if;
+
+  select document_number into v_generated
+  from public.cutting_operations where id = v_cut_legacy;
+  if v_generated is null or btrim(v_generated) = '' then
+    raise exception 'FAIL: no document number was generated for the five-argument call';
+  end if;
+
+  -- Documented gap until the new front end is live: a second call without a
+  -- document number is not protected and does create a second operation.
+  perform public.post_cutting(
+    p_model_id => v_model_id,
+    p_cutting_date => current_date,
+    p_actual_pieces => 1,
+    p_inputs => jsonb_build_array(jsonb_build_object('material_id', v_material_id, 'quantity', v_qty)),
+    p_notes => 'QA legacy five-argument call'
+  );
+
+  select count(*) into v_n_after from public.cutting_operations;
+  if v_n_after - v_n_before <> 2 then
+    raise exception 'FAIL: the five-argument shape behaved unexpectedly (% new rows)', v_n_after - v_n_before;
+  end if;
+
+  -- 6) The deployed two-argument WIP call shape must keep working too.
+  select id into v_wip_legacy from public.wip_lots where cutting_operation_id = v_cut_legacy;
+  if v_wip_legacy is null then
+    raise exception 'FAIL: no WIP lot for the five-argument cutting call';
+  end if;
+
+  perform public.post_wip_to_ready(p_wip_lot_id => v_wip_legacy, p_pieces => 1);
+
+  select count(*) into v_n
+  from public.ready_lots r
+  where r.source_wip_lot_id = v_wip_legacy and r.document_number is not null;
+  if v_n <> 1 then
+    raise exception 'FAIL: the two-argument WIP call shape created % READY lots', v_n;
   end if;
 
   raise notice 'cutting idempotency: all checks passed';

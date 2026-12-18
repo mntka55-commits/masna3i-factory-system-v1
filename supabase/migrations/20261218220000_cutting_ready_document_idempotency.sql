@@ -9,6 +9,18 @@
 --
 -- Both functions are SECURITY INVOKER with search_path=public, exactly as they
 -- were before this migration; only the document number is added.
+--
+-- Backward compatibility: the document number defaults to gen_random_uuid()::text,
+-- so the currently deployed screens, which call post_cutting with five named
+-- arguments and post_wip_to_ready with two, keep working unchanged. A caller that
+-- sends no number gets a generated one and therefore no duplicate protection;
+-- a caller that sends a number gets the protection. The default is what removes
+-- any deploy-ordering constraint between this migration and the front end.
+--
+-- Note for positional callers: the document number sits before p_notes, so a
+-- five-argument POSITIONAL call would bind its fifth argument to the document
+-- number. The application calls with named arguments (PostgREST RPC), which is
+-- unaffected. Every other caller in this repository uses named arguments.
 
 -- 1) document numbers ------------------------------------------------------
 
@@ -42,7 +54,7 @@ create or replace function public.post_cutting(
   p_cutting_date date,
   p_actual_pieces integer,
   p_inputs jsonb,
-  p_document_number text,
+  p_document_number text default gen_random_uuid()::text,
   p_notes text default null
 )
 returns uuid
@@ -232,7 +244,7 @@ drop function if exists public.post_wip_to_ready(uuid, integer);
 create or replace function public.post_wip_to_ready(
   p_wip_lot_id uuid,
   p_pieces integer,
-  p_document_number text
+  p_document_number text default gen_random_uuid()::text
 )
 returns uuid
 language plpgsql
