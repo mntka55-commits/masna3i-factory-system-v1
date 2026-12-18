@@ -15,7 +15,6 @@ const NAV = [
   ['invoices', '▤', 'الفواتير'],
   ['collections', '▣', 'التحصيلات'],
   ['expenses', '▤', 'المصروفات'],
-  ['returns', '↩', 'المرتجعات'],
   ['accounts', '●', 'الحسابات'],
   ['opening-setup', '◐', 'الإعداد الافتتاحي'],
   ['customers', '●', 'العملاء'],
@@ -28,7 +27,7 @@ const NAV_GROUPS = [
   { label: 'الرئيسية', ids: ['dashboard'] },
   { label: 'الإنتاج', ids: ['models', 'cutting', 'wip', 'ready'] },
   { label: 'المخزون والشراء', ids: ['inventory', 'purchases'] },
-  { label: 'المبيعات والتحصيل', ids: ['sales', 'invoices', 'collections', 'returns'] },
+  { label: 'المبيعات والتحصيل', ids: ['sales', 'invoices', 'collections'] },
   { label: 'الحسابات والتقارير', ids: ['accounts', 'opening-setup', 'customers', 'suppliers', 'supplier-payments', 'expenses', 'reports'] },
 ];
 
@@ -45,7 +44,6 @@ const ROUTES = {
   invoices: 'invoicesView',
   collections: 'collectionsView',
   expenses: 'expensesView',
-  returns: 'returnsView',
   accounts: 'accountsView',
   'opening-setup': 'openingSetupView',
   customers: 'customersView',

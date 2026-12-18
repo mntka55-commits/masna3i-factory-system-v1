@@ -54,7 +54,6 @@
           ['الرصيد الافتتاحي', money(balance.opening_receivable)],
           ['إجمالي الفواتير', money(balance.billed_sales)],
           ['التحصيلات', money(balance.collected)],
-          ['ائتمان المرتجعات', money(balance.return_credits)],
           ['المطلوب حاليًا', money(balance.amount_due)],
           ['رصيد لصالح العميل', money(balance.customer_credit)]
         ]

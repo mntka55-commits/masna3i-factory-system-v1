@@ -126,7 +126,7 @@
         </div>
 
         <div class="stats-grid three" style="margin-bottom:14px">
-          <div class="stat-card"><div><span>المطلوب حاليًا</span><strong>${money(balance.amount_due)}</strong><small>بعد التحصيلات والمرتجعات</small></div></div>
+          <div class="stat-card"><div><span>المطلوب حاليًا</span><strong>${money(balance.amount_due)}</strong><small>بعد التحصيلات</small></div></div>
           <div class="stat-card"><div><span>إجمالي الفواتير</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.length)} فاتورة</small></div></div>
           <div class="stat-card"><div><span>التحصيلات</span><strong>${money(balance.collected)}</strong><small>من الحركات المسجلة</small></div></div>
         </div>

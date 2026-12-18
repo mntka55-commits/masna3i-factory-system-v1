@@ -1,3 +1,8 @@
+// RETIRED IN V1 - customer returns were removed by the owner's decision on
+// 2026-12-18. This file is no longer loaded by index.html and its route is
+// gone from app.js. The return tables and their data are kept unused; only
+// the write functions are revoked. Do not re-wire this file without a new
+// owner decision.
 (() => {
   const client = window.__masna3iClient || window.supabase?.createClient?.(
     'https://favitcmfzdlvgtwicxmb.supabase.co',
