@@ -17,7 +17,9 @@ check('app.js route registry has no returns route', !/\breturns\s*:\s*'returnsVi
 check('app.js still registers the routes that remain', /invoices\s*:\s*'invoicesView'/.test(app) && /sales\s*:\s*'salesView'/.test(app));
 check('index.html does not load returns_v1.js', !html.includes('./returns_v1.js'));
 check('index.html still loads app.js', /app\.js\?v=/.test(html));
-check('index.html still loads supplier returns (purchase side stays)', html.includes('supplier_returns_v1.js'));
+check('index.html does not load supplier_returns_v1.js', !html.includes('./supplier_returns_v1.js'));
+check('supplier screen offers no purchase-return action', !/data-open-supplier-return/.test(readFileSync(new URL('../supplier_v1.js', import.meta.url), 'utf8')));
+check('supplier screen has no returns panel', !/supplierReturnsPanel/.test(readFileSync(new URL('../supplier_v1.js', import.meta.url), 'utf8')));
 
 console.log(failures === 0 ? 'returns removal (source): ALL CHECKS PASSED' : `returns removal (source): ${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

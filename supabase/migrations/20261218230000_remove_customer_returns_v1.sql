@@ -27,3 +27,11 @@ revoke all on function public.post_return_repair_to_ready(uuid, integer) from an
 revoke all on function public.post_return_redelivery(text, date, uuid, integer, numeric, text) from authenticated;
 revoke all on function public.post_return_redelivery(text, date, uuid, integer, numeric, text) from public;
 revoke all on function public.post_return_redelivery(text, date, uuid, integer, numeric, text) from anon;
+
+-- 2026-12-19: the owner extended the decision to the purchase side. There is no
+-- returns screen at all, so the supplier return writer is closed too. Same
+-- discipline: nothing is dropped, the supplier return tables and their data
+-- stay in place, unused.
+revoke all on function public.post_supplier_return(text, uuid, date, jsonb, text) from authenticated;
+revoke all on function public.post_supplier_return(text, uuid, date, jsonb, text) from public;
+revoke all on function public.post_supplier_return(text, uuid, date, jsonb, text) from anon;

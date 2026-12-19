@@ -1,3 +1,8 @@
+// RETIRED IN V1 - purchase returns were removed by the owner's decision on
+// 2026-12-19. This file is no longer loaded by index.html and the Suppliers
+// screen no longer offers a return action. The supplier return tables and
+// their data are kept unused; only the write function is revoked. Do not
+// re-wire this file without a new owner decision.
 (() => {
   const client = window.__masna3iClient || window.supabase?.createClient?.(
     'https://favitcmfzdlvgtwicxmb.supabase.co',

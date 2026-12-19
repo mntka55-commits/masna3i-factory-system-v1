@@ -20,10 +20,10 @@ begin
     end if;
   end loop;
 
-  -- The purchase-side return is still in use and must keep working.
-  if not has_function_privilege('authenticated',
+  -- 2026-12-19: the purchase side is closed too, no returns screen at all.
+  if has_function_privilege('authenticated',
         'public.post_supplier_return(text,uuid,date,jsonb,text)', 'EXECUTE') then
-    raise exception 'FAIL: the purchase-side supplier return lost its grant';
+    raise exception 'FAIL: authenticated can still execute post_supplier_return';
   end if;
 
   -- And a real call as the application role is refused at runtime.
