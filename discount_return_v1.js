@@ -12,13 +12,13 @@
   const num = (v, d = 3) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(Number(v || 0));
   const stamp = () => new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
 
-  function modalShell(title, subtitle, bodyHtml) {
+  function modalShell(title, subtitle, bodyHtml, eyebrow) {
     document.getElementById('discountReturnModal')?.remove();
     const wrap = document.createElement('div');
     wrap.id = 'discountReturnModal';
     wrap.className = 'modal-backdrop';
     wrap.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true">
-      <div class="modal-head"><div><span class="eyebrow">خصم ومرتجع</span><h3>${esc(title)}</h3><span>${esc(subtitle)}</span></div><button type="button" class="modal-close" data-dr-close>×</button></div>
+      <div class="modal-head"><div><span class="eyebrow">${esc(eyebrow||'خصم ومرتجع')}</span><h3>${esc(title)}</h3><span>${esc(subtitle)}</span></div><button type="button" class="modal-close" data-dr-close>×</button></div>
       <form class="modal-form" id="discountReturnForm">${bodyHtml}
         <div class="modal-actions"><button type="button" class="button secondary" data-dr-close>إلغاء</button><button type="submit" class="button" id="discountReturnSave">تسجيل الخصم</button></div>
         <div class="modal-status" id="discountReturnStatus"></div>
@@ -78,7 +78,7 @@
 
     const lineOptions = info.map((x, i) => `<option value="${x.id}" data-index="${i}">${esc(x.label)}</option>`).join('');
     const wrap = modalShell(
-      'خصم ومرتجع — فاتورة ' + inv.data.invoice_number,
+      'مرتجع — فاتورة ' + inv.data.invoice_number,
       'ينشئ مستند جديد بيرجع للفاتورة دي. الفاتورة الأصلية مش بتتعدل.',
       `<label>البند<select id="drLine" required>${lineOptions}</select></label>
        <div class="form-grid">
@@ -242,6 +242,86 @@
       renderRoute(true);
     });
   }
+
+
+  // مستند خصم على الفاتورة: مبلغ، من غير أي حركة مخزون. منفصل عن المرتجع.
+  async function openSaleDiscount(opts) {
+    const invoiceId = typeof opts === 'string' ? opts : opts?.invoiceId;
+    const onDone = typeof opts === 'object' ? opts?.onDone : null;
+    if (!invoiceId) return;
+
+    const inv = await client.from('invoices').select('id,sale_id,invoice_number,invoice_date').eq('id', invoiceId).single();
+    if (inv.error) return alert('تعذر تحميل الفاتورة: ' + inv.error.message);
+    const saleId = inv.data.sale_id;
+
+    const [lines, rets, discs] = await Promise.all([
+      client.from('sale_lines').select('id,quantity,unit_price').eq('sale_id', saleId),
+      client.from('returns').select('id').eq('sale_id', saleId),
+      client.from('sale_discounts').select('id,amount').eq('sale_id', saleId),
+    ]);
+    if (lines.error) return alert('تعذر تحميل بنود الفاتورة: ' + lines.error.message);
+    const saleLines = lines.data || [];
+    const invoiceTotal = saleLines.reduce((s, l) => s + Number(l.quantity || 0) * Number(l.unit_price || 0), 0);
+
+    const returnIds = (rets.data || []).map((r) => r.id);
+    let returnedCredit = 0;
+    if (returnIds.length) {
+      const rl = await client.from('return_lines').select('financial_credit_amount').in('return_id', returnIds);
+      returnedCredit = (rl.data || []).reduce((s, r) => s + Number(r.financial_credit_amount || 0), 0);
+    }
+    const discounted = (discs.data || []).reduce((s, d) => s + Number(d.amount || 0), 0);
+    const leftForDiscount = Math.max(invoiceTotal - returnedCredit - discounted, 0);
+
+    const wrap = modalShell(
+      'خصم — فاتورة ' + inv.data.invoice_number,
+      'خصم بمبلغ على الفاتورة. مفيش أي حركة مخزون: القطع مش بترجع.',
+      `<div class="panel note-panel">
+         إجمالي الفاتورة: <b>${money(invoiceTotal)}</b> — مرتجع مسجل: <b>${money(returnedCredit)}</b> — خصومات مسجلة: <b>${money(discounted)}</b> — المتاح للخصم: <b>${money(leftForDiscount)}</b>
+       </div>
+       <div class="form-grid">
+         <label>مبلغ الخصم (مطلوب)<input id="sdAmount" type="number" min="0.01" step="0.01" required /></label>
+         <label>تاريخ الخصم<input id="sdDate" type="date" value="${new Date().toISOString().slice(0, 10)}" /></label>
+       </div>
+       <label>السبب (مطلوب)<input id="sdReason" maxlength="300" required placeholder="مثال: خصم على السعر / تعويض تأخير" /></label>
+       <label>رقم المستند<input id="sdNumber" maxlength="120" required value="DSC-${stamp()}" /></label>
+       <div class="modal-status" id="saleDiscountStatus"></div>`,
+      'خصم'
+    );
+
+    const status = wrap.querySelector('#saleDiscountStatus');
+    const saveBtn = wrap.querySelector('#discountReturnSave');
+    if (saveBtn) saveBtn.textContent = 'حفظ الخصم';
+    const form = wrap.querySelector('form') || wrap;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const amount = Number(wrap.querySelector('#sdAmount').value || 0);
+      const reason = String(wrap.querySelector('#sdReason').value || '').trim();
+      const number = String(wrap.querySelector('#sdNumber').value || '').trim();
+      const date = String(wrap.querySelector('#sdDate').value || '');
+      if (amount <= 0) { status.textContent = 'اكتب مبلغ الخصم.'; status.className = 'modal-status error'; return; }
+      if (reason.length < 3) { status.textContent = 'اكتب سبب الخصم (٣ حروف على الأقل).'; status.className = 'modal-status error'; return; }
+      status.textContent = 'جارٍ الحفظ…';
+      status.className = 'modal-status info';
+      const { error } = await client.rpc('post_sale_discount', {
+        p_sale_id: saleId,
+        p_document_number: number,
+        p_amount: amount,
+        p_reason: reason,
+        p_discount_date: date || null,
+      });
+      if (error) {
+        status.textContent = 'تعذر الحفظ: ' + error.message;
+        status.className = 'modal-status error';
+        return;
+      }
+      wrap.remove();
+      if (typeof clearReadCache === 'function') clearReadCache();
+      if (typeof onDone === 'function') onDone();
+      else if (typeof renderRoute === 'function') renderRoute(true);
+    });
+  }
+
+  window.openSaleDiscount = openSaleDiscount;
 
   window.openSaleDiscountReturn = openSaleDiscountReturn;
   window.openPurchaseDiscountReturn = openPurchaseDiscountReturn;

@@ -50,12 +50,17 @@
     } catch (e) { /* العرض الأساسي للفاتورة يكمل حتى لو تعذر جلب الخصومات */ }
 
     document.getElementById('invoicePrintRoot')?.remove();
-    document.body.insertAdjacentHTML('beforeend','<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceDiscountReturn">خصم ومرتجع</button><button id="doPrint">طباعة A4</button></div><article class="invoice-sheet" dir="rtl"><header><div><strong>مصنعي</strong><small>إدارة المصنع</small></div><div><h1>فاتورة بيع</h1><p>رقم: <b>'+esc(inv.invoice_number)+'</b></p><p>التاريخ: '+esc(inv.invoice_date)+'</p><p>النوع: '+kind+'</p></div></header><section class="invoice-info"><div><small>العميل</small><b>'+esc(customer)+'</b></div><div><small>الإجمالي</small><b>'+money(bal.invoice_total)+'</b></div></section><table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'+agreedBlock+'<section class="invoice-total"><p>الإجمالي: <b>'+money(bal.invoice_total)+'</b></p>'+(discountTotal>0?'<p>خصم ومرتجع: <b>'+money(discountTotal)+'</b></p><p>الصافي بعد الخصم: <b>'+money(Number(bal.invoice_total||0)-discountTotal)+'</b></p>':'')+'</section>'+discountBlock+(sale?.notes?'<div class="invoice-note"><b>ملاحظات:</b> '+esc(sale.notes)+'</div>':'')+'<footer>مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. مستند الخصم مستند منفصل ومستقل عن هذه الفاتورة.</footer></article></div>');
+    document.body.insertAdjacentHTML('beforeend','<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceSaleReturn">مرتجع</button><button id="invoiceSaleDiscount">خصم</button><button id="doPrint">طباعة A4</button></div><article class="invoice-sheet" dir="rtl"><header><div><strong>مصنعي</strong><small>إدارة المصنع</small></div><div><h1>فاتورة بيع</h1><p>رقم: <b>'+esc(inv.invoice_number)+'</b></p><p>التاريخ: '+esc(inv.invoice_date)+'</p><p>النوع: '+kind+'</p></div></header><section class="invoice-info"><div><small>العميل</small><b>'+esc(customer)+'</b></div><div><small>الإجمالي</small><b>'+money(bal.invoice_total)+'</b></div></section><table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'+agreedBlock+'<section class="invoice-total"><p>الإجمالي: <b>'+money(bal.invoice_total)+'</b></p>'+(discountTotal>0?'<p>خصم ومرتجع: <b>'+money(discountTotal)+'</b></p><p>الصافي بعد الخصم: <b>'+money(Number(bal.invoice_total||0)-discountTotal)+'</b></p>':'')+'</section>'+discountBlock+(sale?.notes?'<div class="invoice-note"><b>ملاحظات:</b> '+esc(sale.notes)+'</div>':'')+'<footer>مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. مستند الخصم مستند منفصل ومستقل عن هذه الفاتورة.</footer></article></div>');
     document.getElementById('closePrint').onclick=()=>document.getElementById('invoicePrintRoot')?.remove();
-    document.getElementById('invoiceDiscountReturn').onclick=()=>{
-      if (typeof window.openSaleDiscountReturn !== 'function') { alert('شاشة الخصم غير جاهزة.'); return; }
+    document.getElementById('invoiceSaleReturn').onclick=()=>{
+      if (typeof window.openSaleDiscountReturn !== 'function') { alert('شاشة المرتجع غير جاهزة.'); return; }
       document.getElementById('invoicePrintRoot')?.remove();
       window.openSaleDiscountReturn({ invoiceId: inv.id, onDone: () => printInvoice(id) });
+    };
+    document.getElementById('invoiceSaleDiscount').onclick=()=>{
+      if (typeof window.openSaleDiscount !== 'function') { alert('شاشة الخصم غير جاهزة.'); return; }
+      document.getElementById('invoicePrintRoot')?.remove();
+      window.openSaleDiscount({ invoiceId: inv.id, onDone: () => printInvoice(id) });
     };
     document.getElementById('doPrint').onclick=()=>{document.body.classList.add('printing-invoice');window.print();setTimeout(()=>document.body.classList.remove('printing-invoice'),300);};
   }
