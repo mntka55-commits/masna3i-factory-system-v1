@@ -24,7 +24,7 @@
   const sum = (rows, key) => rows.reduce((total, row) => total + Number(row?.[key] || 0), 0);
 
   async function load(from, to) {
-    const [daily, models, inventory, customers, suppliers, dq, ready, wip, moneyBalances] = await Promise.all([
+    const [daily, models, inventory, customers, suppliers, dq, ready, wip, moneyBalances, clearance] = await Promise.all([
       client
         .from('v_reporting_daily_financials')
         .select('report_date,normal_sales,clearance_sales,return_redelivery_sales,gross_sales,return_credits,net_sales,historical_cogs,returned_cogs,net_cogs,gross_margin,collections,fixed_expenses,variable_expenses,operating_expenses')
@@ -59,10 +59,16 @@
       client
         .from('v_money_balances')
         .select('account_id,name,kind,active,balance')
-        .eq('active', true)
+        .eq('active', true),
+      client
+        .from('v_reporting_daily_clearance')
+        .select('report_date,clearance_sales,clearance_cogs,clearance_result')
+        .gte('report_date', from)
+        .lte('report_date', to)
+        .order('report_date', { ascending: true })
     ]);
 
-    [daily, models, inventory, customers, suppliers, dq, ready, wip, moneyBalances]
+    [daily, models, inventory, customers, suppliers, dq, ready, wip, moneyBalances, clearance]
       .forEach((result) => { if (result.error) throw result.error; });
 
     return {
@@ -74,7 +80,8 @@
       dq: dq.data || [],
       ready: ready.data || [],
       wip: wip.data || [],
-      moneyBalances: moneyBalances.data || []
+      moneyBalances: moneyBalances.data || [],
+      clearance: clearance.data || []
     };
   }
 
@@ -104,6 +111,9 @@
         row => row.minimum_stock != null && Number(row.current_quantity || 0) <= Number(row.minimum_stock)
       ).length;
       const qualityIssues = sum(d.dq, 'issue_count');
+      const clearanceSales = sum(d.clearance, 'clearance_sales');
+      const clearanceCogs = sum(d.clearance, 'clearance_cogs');
+      const clearanceResult = sum(d.clearance, 'clearance_result');
 
       const salesMix = [
         ['مبيعات عادية', sum(d.daily, 'normal_sales'), 'normal_sale'],
@@ -246,6 +256,12 @@
           <div class="report-line"><span>قيمة الخصم والمرتجع</span><b>${money(returnCredits)}</b></div>
           <div class="report-line"><span>تكلفة البضاعة الراجعة (تُعكس)</span><b>${money(returnedCogs)}</b></div>
           <div class="report-line total"><span>صافي أثر الخصم على الهامش</span><b>${money(returnedCogs - returnCredits)}</b></div>
+        <div class="panel" style="margin-top:14px">
+          <h3>تصفية</h3>
+          <div class="report-line"><span>إيراد بيع التصفية</span><b>${money(clearanceSales)}</b></div>
+          <div class="report-line"><span>تكلفة قطع التصفية (بالدفعات الأصلية)</span><b>${money(clearanceCogs)}</b></div>
+          <div class="report-line total"><span>نتيجة التصفية</span><b>${moneyWithSign(clearanceResult)}</b></div>
+        </div>
           <div class="report-line"><span>عدد أنواع مشكلات جودة التقارير</span><b>${qty(qualityIssues)}</b></div>
         </div>
       `;

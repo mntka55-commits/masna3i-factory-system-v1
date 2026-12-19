@@ -79,6 +79,10 @@
   </div>
         <div class="panel-subhead"><div><h4>بنود البيع</h4><span>كل بند يُخصم من READY عند التسجيل.</span></div><button type="button" class="button secondary" id="addSaleLine">＋ إضافة موديل</button></div>
         <div id="saleLines">${lineTemplate(ready, 0)}</div>
+        ${clearance ? `<label>الإجمالي المتفق عليه (اختياري)
+          <input id="saleAgreedTotal" type="number" min="0" step="0.01" placeholder="مثال: 2000 — لو سيبته فاضي كل بند بسعره" />
+          <small class="field-help">لو كتبت إجمالي، البرنامج يوزعه على البنود بنسبة التكلفة الأصلية لكل بند، والبند الأخير يظبط الكسر.</small>
+        </label>` : ''}
         <label>ملاحظات<textarea id="saleNotes" rows="2" placeholder="اختياري"></textarea></label>
         <div id="saleStatus" class="modal-status"></div>
         <div class="modal-actions"><button type="button" class="button secondary" data-close-sale>إلغاء</button><button type="submit" class="button" id="saleSubmit">${submitLabel}</button></div>
@@ -146,17 +150,27 @@
         if (external && !externalName) throw new Error('اكتب اسم العميل الخارجي.');
         const registeredCustomerId = external ? null : (modal.querySelector('#saleCustomer').value || null);
 
-        const { data, error } = await client.rpc(rpcName, {
+        const agreedField = modal.querySelector('#saleAgreedTotal');
+        const agreedRaw = agreedField ? agreedField.value.trim() : '';
+        const agreedTotal = agreedRaw === '' ? null : Number(agreedRaw);
+        if (agreedTotal !== null && (!Number.isFinite(agreedTotal) || agreedTotal < 0)) {
+          throw new Error('الإجمالي المتفق عليه لازم يكون رقم صفر أو أكبر.');
+        }
+        const useAgreed = clearance && agreedTotal !== null;
+        const { data, error } = await client.rpc(useAgreed ? 'post_clearance_sale_and_invoice_v3' : rpcName, {
           p_invoice_number: modal.querySelector('#saleInvoice').value.trim(),
           p_sale_date: modal.querySelector('#saleDate').value,
           p_items: pItems,
           p_customer_id: registeredCustomerId,
           p_external_customer_name: external ? externalName : null,
           p_notes: modal.querySelector('#saleNotes').value.trim() || null,
+          ...(useAgreed ? { p_agreed_total: agreedTotal } : {}),
         });
         if (error) throw error;
         status.className = 'modal-status success';
-        status.textContent = `تم ${clearance ? 'تسجيل بيع التصفية' : 'تسجيل البيع'} وإصدار الفاتورة بنجاح. رقم العملية: ${data?.invoice_id || 'تم الإنشاء'}`;
+        status.textContent = useAgreed
+          ? `تم تسجيل بيع التصفية بإجمالي متفق عليه ${agreedTotal} ج، موزع على البنود. رقم العملية: ${data?.invoice_id || 'تم الإنشاء'}`
+          : `تم ${clearance ? 'تسجيل بيع التصفية' : 'تسجيل البيع'} وإصدار الفاتورة بنجاح. رقم العملية: ${data?.invoice_id || 'تم الإنشاء'}`;
         setTimeout(() => { close(); location.hash = 'sales'; clearReadCache(); renderRoute(true); }, 700);
       } catch (e) {
         status.className = 'modal-status error';
