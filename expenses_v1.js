@@ -3,7 +3,7 @@
 
   window.expensesView = async function expensesViewV1() {
     const [expenses, categories, accounts, moneyBalances] = await Promise.all([
-      fetchOne('expenses', 'id,expense_number,category_id,expense_date,amount,cost_type,account_id,description,notes,created_at'),
+      fetchOne('expenses', 'id,expense_number,category_id,expense_date,amount,cost_type,account_id,description,notes,created_at,reversal_of_id'),
       fetchOne('expense_categories', 'id,name,default_cost_type,active,created_at'),
       fetchOne('money_accounts', 'id,name,kind,active,created_at'),
       fetchOne('v_money_balances', 'account_id,name,kind,active,balance'),
@@ -30,6 +30,9 @@
           <td><b>${money(e.amount)}</b></td>
           <td>${escapeHtml(account?.name || '—')}</td>
           <td>${escapeHtml(e.description || '—')}</td>
+          <td>${e.reversal_of_id
+            ? '<span class="status-pill neutral">مستند إلغاء</span>'
+            : `<button type="button" class="table-button" data-cancel-expense="${escapeHtml(e.id)}" data-cancel-label="${escapeHtml(e.expense_number)}">إلغاء</button>`}</td>
         </tr>`;
       });
 
@@ -103,7 +106,7 @@
         <div class="panel-head">
           <div><h3>حركات المصروفات</h3><span>كل حركة مرتبطة بتصنيف ونوع تكلفة وحساب نقدية/بنكية.</span></div>
         </div>
-        ${table(['رقم المصروف','التاريخ','التصنيف','نوع التكلفة','القيمة','الحساب','الوصف'], rows, 'لا توجد مصروفات مسجلة حتى الآن.')}
+        ${table(['رقم المصروف','التاريخ','التصنيف','نوع التكلفة','القيمة','الحساب','الوصف','إجراء'], rows, 'لا توجد مصروفات مسجلة حتى الآن.')}
       </div>
     `;
 

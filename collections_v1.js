@@ -5,7 +5,7 @@
   const [customerBalances, invoiceBalances, collections, accounts] = await Promise.all([
     fetchOne('v_customer_account_balances', 'customer_id,code,name,amount_due,customer_credit'),
     fetchOne('v_invoice_balances', 'invoice_id,invoice_number,invoice_date,customer_id,outstanding_total'),
-    fetchOne('collections', 'id,collection_date,account_id,amount,reference,created_at'),
+    fetchOne('collections', 'id,collection_date,account_id,amount,reference,created_at,reversal_of_id'),
     fetchOne('money_accounts', 'id,name,kind,active'),
   ]);
 
@@ -28,7 +28,10 @@
       <td>${escapeHtml(r.reference || '—')}</td>
       <td>${escapeHtml(accounts.find((a) => a.id === r.account_id)?.name || '—')}</td>
       <td><b>${money(r.amount)}</b></td>
-      <td><span class="status-pill ok">مسجل</span></td>
+      <td>${r.reversal_of_id ? '<span class="status-pill neutral">مستند إلغاء</span>' : '<span class="status-pill ok">مسجل</span>'}</td>
+      <td>${r.reversal_of_id
+        ? '—'
+        : `<button type="button" class="table-button" data-cancel-collection="${escapeHtml(r.id)}" data-cancel-label="${escapeHtml(r.reference || '')}">إلغاء</button>`}</td>
     </tr>`);
 
   document.getElementById('view').innerHTML = `
@@ -65,7 +68,7 @@
     </div>
     <div class="panel collection-panel">
       <div class="panel-head"><div><h3>آخر حركات التحصيل</h3><span>كل حركة مرتبطة بحساب نقدية أو بنك.</span></div></div>
-      ${table(['التاريخ','المرجع','الحساب','القيمة','الحالة'], rows, 'لا توجد تحصيلات حتى الآن.')}
+      ${table(['التاريخ','المرجع','الحساب','القيمة','الحالة','إجراء'], rows, 'لا توجد تحصيلات حتى الآن.')}
     </div>
   `;
   bindInnerNav();

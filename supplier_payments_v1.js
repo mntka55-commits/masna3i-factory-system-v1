@@ -8,7 +8,7 @@
       fetchOne('suppliers','id,name,phone'),
       fetchOne('v_supplier_account_balances','supplier_id,name,payable_balance,purchases,payments,returns_total'),
       fetchOne('money_accounts','id,name,kind,active'),
-      fetchOne('supplier_payments','id,supplier_id,payment_date,account_id,amount,reference,notes,created_at'),
+      fetchOne('supplier_payments','id,supplier_id,payment_date,account_id,amount,reference,notes,created_at,reversal_of_id'),
       fetchOne('v_money_balances','account_id,name,kind,active,balance')
     ]);
     return {suppliers, balances, accounts:accounts.filter(a=>a.active), payments, moneyBalances};
@@ -99,12 +99,12 @@
     const total=d.balances.reduce((s,b)=>s+Math.max(Number(b.payable_balance||0),0),0);
     const paid=d.payments.reduce((s,p)=>s+Number(p.amount||0),0);
     const balanceRows=d.suppliers.map(s=>{const b=map.get(s.id)||{};return `<tr><td><b>${escapeHtml(s.name)}</b></td><td>${escapeHtml(s.phone||'—')}</td><td><b>${money(Math.max(Number(b.payable_balance||0),0))}</b></td><td><button type="button" class="button secondary" data-pay-supplier="${escapeHtml(s.id)}">سداد للمورد</button></td></tr>`});
-    const payRows=d.payments.slice().sort((a,b)=>String(b.payment_date||b.created_at||'').localeCompare(String(a.payment_date||a.created_at||''))).map(p=>`<tr><td>${escapeHtml(p.payment_date||p.created_at?.slice(0,10)||'—')}</td><td><b>${escapeHtml(d.suppliers.find(s=>s.id===p.supplier_id)?.name||'—')}</b></td><td><b>${money(p.amount)}</b></td><td>${escapeHtml(d.accounts.find(a=>a.id===p.account_id)?.name||'—')}</td><td>${escapeHtml(p.reference||'—')}</td></tr>`);
+    const payRows=d.payments.slice().sort((a,b)=>String(b.payment_date||b.created_at||'').localeCompare(String(a.payment_date||a.created_at||''))).map(p=>`<tr><td>${escapeHtml(p.payment_date||p.created_at?.slice(0,10)||'—')}</td><td><b>${escapeHtml(d.suppliers.find(s=>s.id===p.supplier_id)?.name||'—')}</b></td><td><b>${money(p.amount)}</b></td><td>${escapeHtml(d.accounts.find(a=>a.id===p.account_id)?.name||'—')}</td><td>${escapeHtml(p.reference||'—')}</td><td>${p.reversal_of_id?'<span class="status-pill neutral">مستند إلغاء</span>':`<button type="button" class="table-button" data-cancel-payment="${escapeHtml(p.id)}" data-cancel-label="${escapeHtml(p.reference||'')}">إلغاء</button>`}</td></tr>`);
     document.getElementById('view').innerHTML=`
       <div class="hero"><div><h2>دفعات الموردين</h2><p>الحركة المالية الفعلية تُسجل على حساب المورد. الفواتير للتنظيم والمراجعة.</p></div><button class="button" id="openSupplierPaymentForm">＋ تسجيل دفعة</button></div>
       <div class="stats-grid">${statCard('▰','إجمالي المستحق للموردين',money(total),`${qty(d.suppliers.length)} مورد`)}${statCard('✓','إجمالي المدفوعات المسجلة',money(paid),'حركات فعلية')}${statCard('●','الموردون',qty(d.suppliers.length),'حسابات الموردين')}${statCard('▣','حسابات الدفع النشطة',qty(d.accounts.length),'نقدية / بنك')}</div>
       <div class="panel"><div class="panel-head"><div><h3>أرصدة الموردين</h3><span>السداد هنا يُخصم من الرصيد الفعلي للمورد مباشرة.</span></div></div>${table(['المورد','الهاتف','الرصيد الحالي','الإجراء'],balanceRows,'لا يوجد موردون مسجلون حتى الآن.')}</div>
-      <div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>آخر الدفعات</h3><span>كل دفعة حركة مستقلة في حساب المورد والحساب المالي.</span></div></div>${table(['التاريخ','المورد','القيمة','الحساب','المرجع'],payRows,'لا توجد دفعات مسجلة حتى الآن.')}</div>`;
+      <div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>آخر الدفعات</h3><span>كل دفعة حركة مستقلة في حساب المورد والحساب المالي.</span></div></div>${table(['التاريخ','المورد','القيمة','الحساب','المرجع','إجراء'],payRows,'لا توجد دفعات مسجلة حتى الآن.')}</div>`;
     document.getElementById('openSupplierPaymentForm').onclick=()=>openSupplierPaymentModal();
     document.querySelectorAll('[data-pay-supplier]').forEach(b=>b.onclick=()=>openSupplierPaymentModal(b.dataset.paySupplier));
   }
