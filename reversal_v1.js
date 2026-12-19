@@ -73,7 +73,14 @@
         p_reason: reason,
         p_reversal_date: String(fd.get('date') || today()),
       };
-      const { error } = await client().rpc(cfg.rpc, params);
+      const db = window.__masna3iClient || client;
+      if (!db) {
+        status.textContent = 'جلسة النظام غير جاهزة.';
+        status.className = 'modal-status error';
+        submit.disabled = false;
+        return;
+      }
+      const { error } = await db.rpc(cfg.rpc, params);
       if (error) {
         status.textContent = 'تعذر الإلغاء: ' + error.message;
         status.className = 'modal-status error';
