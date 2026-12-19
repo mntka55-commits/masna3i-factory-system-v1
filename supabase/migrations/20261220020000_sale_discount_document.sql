@@ -118,3 +118,7 @@ left join public.invoices i on i.sale_id = d.sale_id;
 
 revoke all on public.v_sale_discounts from anon;
 grant select on public.v_sale_discounts to authenticated;
+
+-- صلاحيات الجدول للمستخدم المسجل (RLS لوحدها مش كفاية)
+revoke all on public.sale_discounts from anon;
+grant select, insert, update, delete on public.sale_discounts to authenticated;
