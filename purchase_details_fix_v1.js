@@ -24,10 +24,14 @@
     document.getElementById('purchaseDetailsModal')?.remove();
     const modal=document.createElement('div');
     modal.id='purchaseDetailsModal'; modal.className='modal-backdrop';
-    modal.innerHTML='<div class="modal-card" role="dialog" aria-modal="true"><div class="modal-head"><div><span class="eyebrow">تفاصيل مستند شراء</span><h3>'+escapeHtml(invoice.invoice_number)+'</h3><span>'+escapeHtml(supplier?.name||'—')+' — '+escapeHtml(invoice.purchase_date||'—')+'</span></div><button type="button" class="modal-close" id="closePurchaseDetails">×</button></div><div class="panel"><div class="panel-head"><div><h3>بنود الشراء</h3><span>المستند للتنظيم والمراجعة.</span></div><strong>'+money(totals.data?.[0]?.total_amount)+'</strong></div>'+table(['الصنف','اللون / البيان','الكمية','سعر الوحدة','الإجمالي'],rows,'لا توجد بنود مسجلة لهذه الفاتورة.')+'</div><div class="note-panel"><p>الرصيد المالي الفعلي للمورد يظهر في حساب المورد.</p><p>'+escapeHtml(invoice.notes||'')+'</p></div></div>';
+    modal.innerHTML='<div class="modal-card" role="dialog" aria-modal="true"><div class="modal-head"><div><span class="eyebrow">تفاصيل مستند شراء</span><h3>'+escapeHtml(invoice.invoice_number)+'</h3><span>'+escapeHtml(supplier?.name||'—')+' — '+escapeHtml(invoice.purchase_date||'—')+'</span></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="button secondary" id="purchaseDiscountReturn">خصم ومرتجع</button><button type="button" class="modal-close" id="closePurchaseDetails">×</button></div></div><div class="panel"><div class="panel-head"><div><h3>بنود الشراء</h3><span>المستند للتنظيم والمراجعة.</span></div><strong>'+money(totals.data?.[0]?.total_amount)+'</strong></div>'+table(['الصنف','اللون / البيان','الكمية','سعر الوحدة','الإجمالي'],rows,'لا توجد بنود مسجلة لهذه الفاتورة.')+'</div><div class="note-panel"><p>الرصيد المالي الفعلي للمورد يظهر في حساب المورد.</p><p>'+escapeHtml(invoice.notes||'')+'</p></div></div>';
     document.body.appendChild(modal);
     const close=()=>modal.remove();
     modal.querySelector('#closePurchaseDetails').onclick=close;
+    modal.querySelector('#purchaseDiscountReturn').onclick=()=>{
+      if(typeof window.openPurchaseDiscountReturn!=='function'){alert('شاشة الخصم غير جاهزة.');return;}
+      window.openPurchaseDiscountReturn(purchaseId);
+    };
     modal.addEventListener('click',e=>{if(e.target===modal)close()});
   }
   document.addEventListener('click',event=>{

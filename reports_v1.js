@@ -242,9 +242,10 @@
         </div>
 
         <div class="panel" style="margin-top:14px">
-          <h3>مرجع المرتجعات</h3>
-          <div class="report-line"><span>ائتمانات المرتجعات</span><b>${money(returnCredits)}</b></div>
-          <div class="report-line"><span>عكس التكلفة التاريخية</span><b>${money(returnedCogs)}</b></div>
+          <h3>خصم ومرتجع</h3>
+          <div class="report-line"><span>قيمة الخصم والمرتجع</span><b>${money(returnCredits)}</b></div>
+          <div class="report-line"><span>تكلفة البضاعة الراجعة (تُعكس)</span><b>${money(returnedCogs)}</b></div>
+          <div class="report-line total"><span>صافي أثر الخصم على الهامش</span><b>${money(returnedCogs - returnCredits)}</b></div>
           <div class="report-line"><span>عدد أنواع مشكلات جودة التقارير</span><b>${qty(qualityIssues)}</b></div>
         </div>
       `;
