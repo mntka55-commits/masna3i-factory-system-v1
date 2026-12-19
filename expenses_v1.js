@@ -180,9 +180,10 @@
       const categoryOptions = activeCategories.map((cat) =>
         `<option value="${escapeHtml(cat.id)}" data-cost-type="${escapeHtml(cat.default_cost_type || 'fixed')}">${escapeHtml(cat.name)}</option>`
       ).join('');
-      const accountOptions = activeAccounts.map((a) =>
-        `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} — ${escapeHtml(factoryMoneyLabel(a.kind))}</option>`
-      ).join('');
+      const accountOptions = activeAccounts.map((a) => {
+        const bal = balanceByAccount.get(a.id)?.balance;
+        return `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} — ${escapeHtml(factoryMoneyLabel(a.kind))} — الرصيد ${escapeHtml(money(bal))}</option>`;
+      }).join('');
 
       document.body.insertAdjacentHTML('beforeend', `
         <div class="modal-backdrop" id="expenseModal">
@@ -226,6 +227,7 @@
               <label>ملاحظات
                 <input id="expenseNotes" maxlength="300" placeholder="ملاحظات (اختياري)" />
               </label>
+              <div class="balance-warning" id="expenseBalanceWarning" hidden></div>
               <div class="modal-actions">
                 <button type="button" class="button secondary" id="cancelExpense">إلغاء</button>
                 <button type="submit" class="button" id="saveExpense" ${activeCategories.length && activeAccounts.length ? '' : 'disabled'}>حفظ المصروف</button>
@@ -239,7 +241,23 @@
       const modal = document.getElementById('expenseModal');
       const categorySelect = document.getElementById('expenseCategory');
       const costTypeSelect = document.getElementById('expenseCostType');
+      const accountSelect = document.getElementById('expenseAccount');
+      const amountInput = document.getElementById('expenseAmount');
+      const balanceWarning = document.getElementById('expenseBalanceWarning');
       const status = document.getElementById('expenseStatus');
+
+      const refreshBalanceWarning = () => {
+        const accountBalance = Number(balanceByAccount.get(accountSelect.value)?.balance || 0);
+        const amount = Number(amountInput.value || 0);
+        if (!accountSelect.value || !(amount > 0)) { balanceWarning.hidden = true; return; }
+        const after = accountBalance - amount;
+        if (!isNegativeMoney(after)) { balanceWarning.hidden = true; return; }
+        const accountName = activeAccounts.find((a) => a.id === accountSelect.value)?.name || '';
+        balanceWarning.hidden = false;
+        balanceWarning.innerHTML = `تنبيه: رصيد «${escapeHtml(accountName)}» الآن ${money(accountBalance)}، وبعد هذا المصروف يصبح <b>${money(after)}</b> — رصيد سالب. الحفظ مسموح، والرصيد السالب يظهر في شاشة الحسابات والتقارير.`;
+      };
+      accountSelect.addEventListener('change', refreshBalanceWarning);
+      amountInput.addEventListener('input', refreshBalanceWarning);
       const saveButton = document.getElementById('saveExpense');
       const close = () => modal?.remove();
 

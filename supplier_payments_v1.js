@@ -4,20 +4,22 @@
   const kindLabel = (k) => k === 'cash' ? 'نقدية' : 'بنك';
 
   async function loadPaymentData() {
-    const [suppliers, balances, accounts, payments] = await Promise.all([
+    const [suppliers, balances, accounts, payments, moneyBalances] = await Promise.all([
       fetchOne('suppliers','id,name,phone'),
       fetchOne('v_supplier_account_balances','supplier_id,name,payable_balance,purchases,payments,returns_total'),
       fetchOne('money_accounts','id,name,kind,active'),
-      fetchOne('supplier_payments','id,supplier_id,payment_date,account_id,amount,reference,notes,created_at')
+      fetchOne('supplier_payments','id,supplier_id,payment_date,account_id,amount,reference,notes,created_at'),
+      fetchOne('v_money_balances','account_id,name,kind,active,balance')
     ]);
-    return {suppliers, balances, accounts:accounts.filter(a=>a.active), payments};
+    return {suppliers, balances, accounts:accounts.filter(a=>a.active), payments, moneyBalances};
   }
 
   async function openSupplierPaymentModal(preselected='') {
     const d = await loadPaymentData();
     document.getElementById('supplierPaymentModal')?.remove();
     const supplierOptions = d.suppliers.map(s=>`<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
-    const accountOptions = d.accounts.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} — ${kindLabel(a.kind)}</option>`).join('');
+    const accountBalanceById = new Map((d.moneyBalances||[]).map(a=>[a.account_id,a]));
+    const accountOptions = d.accounts.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} — ${kindLabel(a.kind)} — الرصيد ${escapeHtml(money(accountBalanceById.get(a.id)?.balance))}</option>`).join('');
     const modal = document.createElement('div');
     modal.id='supplierPaymentModal'; modal.className='modal-backdrop';
     modal.innerHTML=`
@@ -29,6 +31,7 @@
           <label>مبلغ الدفعة<input id="supplierPaymentAmount" type="number" min="0.01" step="0.01" placeholder="مثال: 1000" required/><small class="field-help">يُخصم من رصيد المورد، وليس من فاتورة محددة.</small></label>
           <div class="panel" style="margin-bottom:12px;background:#f7f8fa"><div class="panel-head"><div><h3>الرصيد بعد الدفع</h3><span>معاينة قبل الحفظ.</span></div><strong id="supplierAfterPaymentValue">0 ج</strong></div></div>
           <label>الحساب الذي خرجت منه الدفعة<select id="supplierPaymentAccount" required ${d.accounts.length?'':'disabled'}><option value="">${d.accounts.length?'اختر النقدية / البنك':'لا يوجد حساب نشط'}</option>${accountOptions}</select></label>
+          <div class="balance-warning" id="supplierAccountWarning" hidden></div>
           <div class="form-grid"><label>تاريخ الدفع<input id="supplierPaymentDate" type="date" value="${today()}" required/></label><label>المرجع<input id="supplierPaymentReference" maxlength="120" placeholder="رقم إيصال / تحويل (اختياري)"/></label></div>
           <label>ملاحظات<textarea id="supplierPaymentNotes" rows="2" maxlength="300" placeholder="ملاحظات اختيارية"></textarea></label>
           <div class="modal-actions"><button type="button" class="button secondary" id="cancelSupplierPayment">إلغاء</button><button type="submit" class="button" id="saveSupplierPayment" ${d.accounts.length?'':'disabled'}>حفظ الدفعة</button></div>
@@ -45,17 +48,30 @@
     const status=modal.querySelector('#supplierPaymentStatus');
     const save=modal.querySelector('#saveSupplierPayment');
     const balance=()=>Number(d.balances.find(b=>b.supplier_id===supplier.value)?.payable_balance||0);
+    const accountSelect=modal.querySelector('#supplierPaymentAccount');
+    const accountWarning=modal.querySelector('#supplierAccountWarning');
+    const refreshAccountWarning=()=>{
+      const n=Number(amount.value||0);
+      const acc=accountBalanceById.get(accountSelect.value);
+      if(!accountSelect.value||!(n>0)){accountWarning.hidden=true;return;}
+      const accBalance=Number(acc?.balance||0), after=accBalance-n;
+      if(after>=-0.004){accountWarning.hidden=true;return;}
+      accountWarning.hidden=false;
+      accountWarning.innerHTML=`تنبيه: رصيد «${escapeHtml(acc?.name||'')}» الآن ${money(accBalance)}، وبعد هذه الدفعة يصبح <b>${money(after)}</b> — رصيد سالب. الحفظ مسموح، والرصيد السالب يظهر في شاشة الحسابات والتقارير.`;
+    };
     const refresh=()=>{
       const b=balance(), n=Number(amount.value||0), s=d.suppliers.find(x=>x.id===supplier.value);
       balanceValue.textContent=money(b); afterValue.textContent=money(Math.max(b-n,0));
       hint.textContent=s ? 'الحساب الفعلي للمورد: '+s.name : 'اختر المورد لعرض الحساب الفعلي.';
       status.className='modal-status'; status.textContent=n>b&&b>0?'مبلغ الدفعة أكبر من رصيد المورد الحالي.':'';
+      refreshAccountWarning();
     };
     const close=()=>modal.remove();
     modal.querySelector('#closeSupplierPayment').onclick=close;
     modal.querySelector('#cancelSupplierPayment').onclick=close;
     supplier.value=preselected||'';
     supplier.addEventListener('change',refresh); supplier.addEventListener('input',refresh); amount.addEventListener('input',refresh);
+    accountSelect.addEventListener('change',refreshAccountWarning);
     refresh();
 
     modal.querySelector('#supplierPaymentForm').addEventListener('submit',async e=>{

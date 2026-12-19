@@ -21,7 +21,7 @@
     `<tr>
       <td><b>${escapeHtml(a.name)}</b></td>
       <td>${escapeHtml(a.kind === 'cash' ? 'نقدية' : 'بنك')}</td>
-      <td><b>${money(a.balance)}</b></td>
+      <td><b>${moneyWithSign(a.balance)}</b>${isNegativeMoney(a.balance) ? ' <span class="status-pill warning">رصيد سالب</span>' : ''}</td>
       <td><span class="status-pill ${a.active ? 'ok' : 'neutral'}">${a.active ? 'نشط' : 'غير نشط'}</span></td>
       <td><button class="table-button" data-toggle-money-account="${escapeHtml(a.account_id)}" data-next-active="${a.active ? 'false' : 'true'}">${a.active ? 'تعطيل' : 'تفعيل'}</button></td>
     </tr>`
@@ -33,7 +33,7 @@
       ${statCard('●','رصيد العملاء',money(customerDue),`${qty(customers.length)} عميل`)}
       ${statCard('▰','رصيد الموردين',money(supplierDue),`${qty(suppliers.length)} مورد`)}
       ${statCard('▥','مصروفات مسجلة',money(expenseTotal),'من الحركات الأصلية')}
-      ${statCard('▣','النقدية والبنك',money(cash),`${qty(activeAccounts.length)} حساب نشط`)}
+      ${statCard('▣','النقدية والبنك',moneyWithSign(cash),isNegativeMoney(cash) ? 'رصيد سالب — الخزنة مدينة' : `${qty(activeAccounts.length)} حساب نشط`)}
     </div>
 
     <div class="panel">

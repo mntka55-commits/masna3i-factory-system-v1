@@ -67,6 +67,10 @@ let renderToken = 0;
 const currency = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const money = (value) => `${currency.format(Number(value || 0))} ج`;
+const isNegativeMoney = (value) => Number(value || 0) < -0.004;
+const moneyWithSign = (value) => isNegativeMoney(value)
+  ? `<span class="amount-negative" title="رصيد سالب">⚠ ${money(value)}</span>`
+  : money(value);
 const qty = (value) => number.format(Number(value || 0));
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[c]));
 

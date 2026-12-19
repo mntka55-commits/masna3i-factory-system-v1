@@ -201,7 +201,7 @@
           ${statCard('●', 'مستحق العملاء', money(customerDue), `${money(customerCredit)} رصيد لصالح العملاء`)}
           ${statCard('▰', 'مستحق الموردين', money(supplierDue), 'الرصيد الحالي بعد المردودات والمدفوعات')}
           ${statCard('◈', 'قيمة المخزون', money(inventoryValue), `${qty(lowStock)} صنف عند/تحت الحد الأدنى`)}
-          ${statCard('▤', 'النقد والبنك', money(cashBank), 'الرصيد الحالي للحسابات النشطة')}
+          ${statCard('▤', 'النقد والبنك', moneyWithSign(cashBank), isNegativeMoney(cashBank) ? 'رصيد سالب — الخزنة مدينة' : 'الرصيد الحالي للحسابات النشطة')}
         </div>
 
         <div class="two-col">
