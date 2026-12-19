@@ -20,6 +20,13 @@
       idParam: 'p_supplier_payment_id',
       prefix: 'CAN-PAY-',
     },
+    sale_invoice: {
+      title: 'إلغاء فاتورة بيع',
+      rpc: 'cancel_sale_invoice',
+      idParam: 'p_invoice_id',
+      prefix: 'CAN-INV-',
+      note: 'الإلغاء بيرجّع كل القطع للمخزون ويعكس إيراد الفاتورة وتكلفتها. لو الفاتورة عليها تحصيلات، الغي التحصيل الأول.',
+    },
   };
 
   const today = () => new Date().toISOString().slice(0, 10);
@@ -40,7 +47,7 @@
         <label>رقم مستند الإلغاء*<input name="doc" required maxlength="60" value="${suggestion(cfg.prefix)}" /></label>
         <label>تاريخ الإلغاء*<input name="date" type="date" required value="${today()}" /></label>
         <label>سبب الإلغاء*<textarea name="reason" rows="3" required minlength="3" maxlength="300" placeholder="مثال: المبلغ غلط / العميل دفع بالغلط / دفعة على مورد غلط"></textarea></label>
-        <p class="subtext">المستند الأصلي مش هيتغير ومش هيتمسح. الإلغاء مستند جديد بيعكس أثره في الخزنة والأرصدة، وبيظهر في التقارير.</p>
+        <p class="subtext">${escapeHtml(cfg.note || 'المستند الأصلي مش هيتغير ومش هيتمسح. الإلغاء مستند جديد بيعكس أثره في الخزنة والأرصدة، وبيظهر في التقارير.')}</p>
         <div id="cancelDocStatus" class="modal-status"></div>
         <div class="modal-actions"><button type="button" class="button secondary" data-close-cancel>رجوع</button><button type="submit" class="button">حفظ الإلغاء</button></div>
       </form>
@@ -102,6 +109,7 @@
       ['[data-cancel-expense]', 'expense', 'data-cancel-expense'],
       ['[data-cancel-collection]', 'collection', 'data-cancel-collection'],
       ['[data-cancel-payment]', 'supplier_payment', 'data-cancel-payment'],
+      ['[data-cancel-invoice]', 'sale_invoice', 'data-cancel-invoice'],
     ];
     for (const [selector, kind, attr] of map) {
       const btn = event.target.closest(selector);
