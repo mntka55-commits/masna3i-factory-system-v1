@@ -44,7 +44,7 @@
 
   async function load(from, to) {
     const q = (p) => p;
-    const [daily, models, inventory, customers, suppliers, dq, ready, wip, money, clearance, invoices, salesRows, purchases, movements, expenses, returnsRows, returnLinesRows] = await Promise.all([
+    const [daily, models, inventory, customers, suppliers, dq, ready, wip, money, clearance, invoices, salesRows, purchases, movements, expenses, returnsRows, returnLinesRows, discountRows] = await Promise.all([
       client.from('v_reporting_daily_financials').select('report_date,normal_sales,clearance_sales,return_redelivery_sales,gross_sales,return_credits,net_sales,historical_cogs,returned_cogs,net_cogs,gross_margin,collections,fixed_expenses,variable_expenses,operating_expenses').gte('report_date', from).lte('report_date', to).order('report_date'),
       client.from('v_model_sales_performance').select('report_date,sale_kind,model_id,model_code,model_name,pieces,sales_amount,historical_cogs').gte('report_date', from).lte('report_date', to),
       client.from('v_inventory_valuation').select('material_id,code,name,kind,unit,current_quantity,minimum_stock,inventory_value').order('code'),
@@ -61,9 +61,10 @@
       client.from('money_movements').select('id,account_id,direction,amount,source_type,movement_date,reference,notes').gte('movement_date', from).lte('movement_date', to),
       client.from('expenses').select('id,expense_number,expense_date,amount,cost_type,account_id,description').gte('expense_date', from).lte('expense_date', to),
       client.from('returns').select('id,return_number,return_date,sale_id,notes,customer_note').gte('return_date', from).lte('return_date', to),
-      client.from('return_lines').select('return_id,financial_credit_amount')
+      client.from('return_lines').select('return_id,financial_credit_amount'),
+      client.from('sale_discounts').select('id,document_number,discount_date,amount,reason,sale_id').gte('discount_date', from).lte('discount_date', to)
     ]);
-    [daily, models, inventory, customers, suppliers, dq, ready, wip, money, clearance, invoices, salesRows, purchases, movements, expenses, returnsRows, returnLinesRows]
+    [daily, models, inventory, customers, suppliers, dq, ready, wip, money, clearance, invoices, salesRows, purchases, movements, expenses, returnsRows, returnLinesRows, discountRows]
       .forEach((r) => { if (r.error) throw r.error; });
     return {
       daily: daily.data || [], models: models.data || [], inventory: inventory.data || [],
@@ -72,7 +73,8 @@
       clearance: clearance.data || [], invoices: invoices.data || [], salesRows: salesRows.data || [],
       purchases: purchases.data || [], movements: movements.data || [], expenses: expenses.data || [],
       returns: returnsRows.data || [],
-      returnLines: returnLinesRows.data || []
+      returnLines: returnLinesRows.data || [],
+      discounts: discountRows.data || []
     };
   }
 
@@ -106,7 +108,8 @@
       const qualityIssues = sum(d.dq, 'issue_count');
 
       // صافي الربح = الهامش الإجمالي (المبيعات − تكلفة المبيعات) − المصروفات المتغيرة − المصروفات الثابتة
-      const profit = grossMargin - variable - fixed;
+      const discountTotal = sum(d.discounts, 'amount');
+      const profit = grossMargin - variable - fixed - discountTotal;
 
       // أفضل عميل بالمبلغ وبالكمية
       const byCustomer = new Map();
@@ -184,9 +187,10 @@
 
         <div class="two-col">
           <div class="panel">
-            <div class="panel-head"><div><h3>صافي الربح في الفترة</h3><span>صافي المبيعات − تكلفة المبيعات − مصروفات متغيرة − مصروفات ثابتة. اضغط أي سطر لعرض مستنداته.</span></div><strong>${moneyWithSign(profit)}</strong></div>
+            <div class="panel-head"><div><h3>صافي الربح في الفترة</h3><span>صافي المبيعات − تكلفة المبيعات − مصروفات متغيرة − مصروفات ثابتة − خصومات. اضغط أي سطر لعرض مستنداته.</span></div><strong>${moneyWithSign(profit)}</strong></div>
             <div class="report-line" data-drill="sales"><span>صافي المبيعات</span><b>${money(netSales)}</b></div>
             <div class="report-line" data-drill="cogs"><span>− تكلفة المبيعات (بتكلفة وقت البيع)</span><b>${money(netCogs)}</b></div>
+            <div class="report-line" data-drill="sale-discounts"><span>− خصومات على الفواتير</span><b>${money(discountTotal)}</b></div>
             <div class="report-line" data-drill="expenses-variable"><span>− مصروفات متغيرة</span><b>${money(variable)}</b></div>
             <div class="report-line" data-drill="expenses-fixed"><span>− مصروفات ثابتة</span><b>${money(fixed)}</b></div>
             <div class="report-line total"><span>صافي الربح</span><b>${moneyWithSign(profit)}</b></div>
@@ -194,7 +198,8 @@
           </div>
           <div class="panel">
             <div class="panel-head"><div><h3>الخصم والتصفية</h3><span>كل واحد في سطر لوحده.</span></div></div>
-            <div class="report-line" data-drill="discounts"><span>خصم ومرتجع</span><b>${money(returnCredits)}</b></div>
+            <div class="report-line" data-drill="discounts"><span>مرتجع (قطع رجعت)</span><b>${money(returnCredits)}</b></div>
+            <div class="report-line" data-drill="sale-discounts"><span>خصم على الفواتير (من غير قطع)</span><b>${money(discountTotal)}</b></div>
             <div class="report-line" data-drill="discounts"><span>تكلفة البضاعة الراجعة (تُعكس)</span><b>${money(returnedCogs)}</b></div>
             <div class="report-line" data-drill="clearance"><span>إيراد التصفية</span><b>${money(clrSales)}</b></div>
             <div class="report-line" data-drill="clearance"><span>تكلفة التصفية</span><b>${money(clrCogs)}</b></div>
@@ -323,6 +328,17 @@
           value: money(creditByReturn.get(r.id) || 0)
         }));
       return drillModal('خصم ومرتجع', 'مستندات الخصم المسجلة من الفاتورة، بقيمة الخصم', rows, 'لا يوجد خصم أو مرتجع في الفترة.');
+    }
+    if (kind === 'sale-discounts') {
+      const rows = d.discounts
+        .slice()
+        .sort((a, b) => String(b.discount_date).localeCompare(String(a.discount_date)))
+        .map((x) => ({
+          label: x.document_number,
+          sub: `${x.discount_date} — ${x.reason || ''}`,
+          value: money(x.amount)
+        }));
+      return drillModal('خصم على الفواتير', 'مستندات خصم بمبلغ، من غير أي حركة مخزون', rows, 'لا يوجد خصم في الفترة.');
     }
     if (kind === 'cogs') {
       const byModel = new Map();
