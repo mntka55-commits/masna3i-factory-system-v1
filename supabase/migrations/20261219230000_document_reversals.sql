@@ -243,3 +243,7 @@ revoke all on function public.post_supplier_payment_reversal(uuid,text,text,date
 grant execute on function public.post_expense_reversal(uuid,text,text,date) to authenticated;
 grant execute on function public.post_collection_reversal(uuid,text,text,date) to authenticated;
 grant execute on function public.post_supplier_payment_reversal(uuid,text,text,date) to authenticated;
+
+-- 8) عرض مستندات الإلغاء للقراءة من الشاشات
+revoke all on public.v_reversal_documents from anon;
+grant select on public.v_reversal_documents to authenticated;
