@@ -50,6 +50,7 @@
     document.getElementById('closePrint').onclick=()=>document.getElementById('invoicePrintRoot')?.remove();
     document.getElementById('invoiceDiscountReturn').onclick=()=>{
       if (typeof window.openSaleDiscountReturn !== 'function') { alert('شاشة الخصم غير جاهزة.'); return; }
+      document.getElementById('invoicePrintRoot')?.remove();
       window.openSaleDiscountReturn({ invoiceId: inv.id, onDone: () => printInvoice(id) });
     };
     document.getElementById('doPrint').onclick=()=>{document.body.classList.add('printing-invoice');window.print();setTimeout(()=>document.body.classList.remove('printing-invoice'),300);};
