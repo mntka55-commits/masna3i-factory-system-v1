@@ -130,7 +130,7 @@
       sizes: payload.sizes,
       colors: payload.colors,
       notes: payload.notes || null,
-    }).select('id').single();
+    }).select('id,code,name').single();
 
     if (error) throw error;
     return data;
@@ -147,7 +147,7 @@
     return window.__masna3iClient;
   }
 
-  function modal() {
+  function modal(onCreated) {
     if (document.getElementById('modelCreateModal')) return;
 
     const el = document.createElement('div');
@@ -182,7 +182,7 @@
       try {
         const fd = new FormData(form);
         const split = (key) => String(fd.get(key) || '').split(',').map((x) => x.trim()).filter(Boolean);
-        await createModel({
+        const created = await createModel({
           code: String(fd.get('code') || '').trim(),
           name: String(fd.get('name') || '').trim(),
           selling_price: String(fd.get('selling_price') || '').trim(),
@@ -192,6 +192,10 @@
         });
         status.textContent = 'تم حفظ الموديل بنجاح.';
         status.className = 'modal-status success';
+        if (typeof onCreated === 'function') {
+          setTimeout(() => { el.remove(); onCreated(created); }, 350);
+          return;
+        }
         setTimeout(() => {
           el.remove();
           location.hash = 'models';
@@ -206,6 +210,10 @@
   }
 
   window.modelsView = modelsView;
+  window.openModelCreate = (onCreated) => {
+    if (!ensureClient()) return;
+    modal(onCreated);
+  };
 
   // Event delegation keeps the action independent of render timing.
   document.addEventListener('click', (event) => {

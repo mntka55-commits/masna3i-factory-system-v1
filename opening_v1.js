@@ -163,8 +163,23 @@
       }
 
       if (k === 'wip') {
-        target.innerHTML = optionList(models, 'الموديل', (id) => used('wip', id, 'model_id'));
+        target.innerHTML = optionList(models, 'الموديل', (id) => used('wip', id, 'model_id')) +
+          '<button type="button" class="button ghost" id="newModelBtn">＋ موديل جديد</button>';
         value.innerHTML = '<div class="two-col"><label>عدد القطع تحت التشغيل<input id="openingQuantity" type="number" min="1" step="1" required></label><label>تكلفة القطعة الافتتاحية<input id="openingUnitCost" type="number" min="0" step="0.01" required></label></div><small class="field-help">بيفتح دفعة تحت التشغيل حقيقية بنفس التكلفة، وتنقل منها للجاهز للبيع زي أي دفعة قص عادية.</small>';
+        const newModelBtn = document.getElementById('newModelBtn');
+        if (newModelBtn) {
+          newModelBtn.onclick = () => {
+            if (typeof window.openModelCreate !== 'function') return;
+            window.openModelCreate((created) => {
+              clearReadCache();
+              models.push({ id: created.id, code: created.code, name: created.name });
+              renderFields();
+              const select = document.getElementById('openingTargetId');
+              if (select) select.value = created.id;
+              setStatus(`تم إنشاء الموديل «${created.code || ''} — ${created.name || ''}» واختياره. كمّل عدد القطع والتكلفة.`, 'info');
+            });
+          };
+        }
         return;
       }
 
