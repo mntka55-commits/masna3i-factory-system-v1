@@ -6,3 +6,5 @@
 .balance-warning{background:#fff4e5;border:1px solid #f0c48a;color:#8a4b00;border-radius:11px;padding:10px 12px;font-size:12px;line-height:1.8;margin:10px 0}
 .balance-warning b{color:#b42318}
 .balance-warning[hidden]{display:none!important}
+
+.form-panel textarea{display:block;width:100%;margin-top:6px;padding:10px 11px;border:1px solid #dfe4ea;border-radius:10px;background:#fff;font:inherit;resize:vertical}
