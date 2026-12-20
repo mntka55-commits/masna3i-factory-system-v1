@@ -44,7 +44,7 @@
 
   async function load(from, to) {
     const q = (p) => p;
-    const [daily, models, inventory, customers, suppliers, dq, ready, wip, money, clearance, invoices, salesRows, purchases, movements, expenses, returnsRows, returnLinesRows, discountRows] = await Promise.all([
+    const [daily, models, inventory, customers, suppliers, dq, ready, wip, money, clearance, invoices, salesRows, purchases, movements, expenses, returnsRows, returnLinesRows, discountRows, discountReversalRows] = await Promise.all([
       client.from('v_reporting_daily_financials').select('report_date,normal_sales,clearance_sales,return_redelivery_sales,gross_sales,return_credits,net_sales,historical_cogs,returned_cogs,net_cogs,gross_margin,collections,fixed_expenses,variable_expenses,operating_expenses').gte('report_date', from).lte('report_date', to).order('report_date'),
       client.from('v_model_sales_performance').select('report_date,sale_kind,model_id,model_code,model_name,pieces,sales_amount,historical_cogs').gte('report_date', from).lte('report_date', to),
       client.from('v_inventory_valuation').select('material_id,code,name,kind,unit,current_quantity,minimum_stock,inventory_value').order('code'),
