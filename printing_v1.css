@@ -27,5 +27,10 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
   body.printing-invoice .invoice-sheet.thermal{display:none!important}
   body.printing-thermal .invoice-sheet.a4{display:none!important}
   body.printing-thermal .invoice-sheet.thermal{display:block!important;position:static!important;width:74mm!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important;page-break-after:auto!important;box-shadow:none!important}
+  body.printing-invoice .invoice-sheet.a4 th,body.printing-invoice .invoice-sheet.a4 td{padding:5px 6px!important}
+  body.printing-invoice .invoice-sheet.a4 .invoice-info{margin:10px 0!important}
+  body.printing-invoice .invoice-sheet.a4 .invoice-total{margin-top:8px!important}
+  body.printing-invoice .invoice-sheet.a4 .invoice-total p{padding:4px 6px!important}
+  body.printing-invoice .invoice-sheet.a4 footer{margin-top:14px!important;padding-top:6px!important}
   .invoice-sheet *{visibility:visible!important}
 }
