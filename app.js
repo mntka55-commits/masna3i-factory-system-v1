@@ -349,9 +349,6 @@ async function buildShell() {
   const closeNav = () => document.body.classList.remove('nav-open');
   document.getElementById('navToggle').onclick = () => document.body.classList.toggle('nav-open');
   document.getElementById('navBackdrop').onclick = closeNav;
-  document.querySelector('.sidebar nav')?.addEventListener('click', (event) => {
-    if (event.target.closest('[data-nav]')) closeNav();
-  });
   document.getElementById('refresh').onclick = () => renderRoute(true);
   document.getElementById('logout').onclick = async () => { await client.auth.signOut(); await route(); };
 }
@@ -420,6 +417,7 @@ function bindNavigation() {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (location.hash !== '#' + key) location.hash = key;
+    document.body.classList.remove('nav-open');
   }, true);
 }
 
