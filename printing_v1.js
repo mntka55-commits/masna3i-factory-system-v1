@@ -7,12 +7,26 @@
   window.__masna3iClient = client;
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;' }[c]));
   const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' ج';
+  const minus = (v) => '−' + money(Math.abs(Number(v || 0)));
+
+  // صفوف الإجماليات بترتيب واحد للورق والشاشة: الإجمالي ← مرتجع ← خصم ← الصافي ← المدفوع ← المتبقي
+  function totalsRows(t) {
+    const rows = [{ label: 'الإجمالي', value: money(t.gross) }];
+    if (t.returnCredit > 0) rows.push({ label: 'مرتجع (' + String(t.returnPieces) + ' قطعة)', value: minus(t.returnCredit), cls: 'deduct' });
+    if (t.discountAmount > 0) rows.push({ label: 'خصم على الفاتورة', value: minus(t.discountAmount), cls: 'deduct' });
+    if (t.returnCredit > 0 || t.discountAmount > 0) rows.push({ label: 'الصافي', value: money(t.net), cls: 'strong' });
+    if (t.paid > 0) rows.push({ label: 'المدفوع', value: money(t.paid) });
+    rows.push({ label: 'المتبقي', value: money(t.remaining), cls: 'strong' });
+    return rows;
+  }
+
+  const rowsHtml = (rows) => rows.map((r) => '<p' + (r.cls ? ' class="' + r.cls + '"' : '') + '><span>' + esc(r.label) + '</span><b>' + r.value + '</b></p>').join('');
 
   async function printInvoice(id) {
     const { data: inv, error: invError } = await client.from('invoices').select('id,sale_id,invoice_number,invoice_date,agreed_total').eq('id', id).single();
     if (invError) throw invError;
     if (!inv) throw new Error('الفاتورة غير موجودة');
-    const [b,l,s,m,c] = await Promise.all([
+    const [b, l, s, m, c] = await Promise.all([
       client.from('v_invoice_balances').select('*').eq('invoice_id', id).single(),
       client.from('invoice_lines').select('model_id,quantity,unit_price,line_total,agreed_line_total').eq('invoice_id', id),
       client.from('sales').select('customer_id,external_customer_name,notes').eq('id', inv.sale_id).single(),
@@ -20,49 +34,115 @@
       client.from('customers').select('id,name,phone'),
     ]);
     if (b.error) throw b.error; if (l.error) throw l.error; if (s.error) throw s.error;
-    const bal=b.data, sale=s.data, models=m.data||[], customers=c.data||[];
-    const customer=sale?.external_customer_name || customers.find(x=>x.id===sale?.customer_id)?.name || 'عميل غير محدد';
-    const kind=bal.sale_kind==='clearance_sale'?'بيع تصفية / خصم':bal.sale_kind==='return_redelivery'?'إعادة تسليم مرتجع':'بيع عادي';
-    const hasAgreed = (l.data||[]).some((x)=>x.agreed_line_total!=null) || inv.agreed_total!=null;
-    const rows=(l.data||[]).map((x,i)=>{const md=models.find(z=>z.id===x.model_id);const lineAmt=hasAgreed&&x.agreed_line_total!=null?'<b>'+money(x.agreed_line_total)+'</b>':money(x.line_total);return '<tr><td>'+String(i+1)+'</td><td>'+esc(md?.code)+' — '+esc(md?.name)+'</td><td>'+String(x.quantity)+'</td><td>'+money(x.unit_price)+'</td><td>'+lineAmt+'</td></tr>';}).join('');
-    const agreedBlock = inv.agreed_total!=null
-      ? '<section class="invoice-total" style="margin-top:14px"><p><b>الإجمالي المتفق عليه:</b> <b>'+money(inv.agreed_total)+'</b></p><p>موزع على البنود بنسبة التكلفة الأصلية لكل بند.</p></section>'
+    const bal = b.data, sale = s.data, models = m.data || [], customers = c.data || [];
+    const customer = sale?.external_customer_name || customers.find((x) => x.id === sale?.customer_id)?.name || 'عميل غير محدد';
+    const kind = bal.sale_kind === 'clearance_sale' ? 'بيع تصفية / خصم' : bal.sale_kind === 'return_redelivery' ? 'إعادة تسليم مرتجع' : 'بيع عادي';
+    const hasAgreed = (l.data || []).some((x) => x.agreed_line_total != null) || inv.agreed_total != null;
+    const lineRows = (l.data || []).map((x, i) => {
+      const md = models.find((z) => z.id === x.model_id);
+      const lineAmt = hasAgreed && x.agreed_line_total != null ? '<b>' + money(x.agreed_line_total) + '</b>' : money(x.line_total);
+      return '<tr><td>' + String(i + 1) + '</td><td>' + esc(md?.code) + ' — ' + esc(md?.name) + '</td><td>' + String(x.quantity) + '</td><td>' + money(x.unit_price) + '</td><td>' + lineAmt + '</td></tr>';
+    }).join('');
+    const agreedBlock = inv.agreed_total != null
+      ? '<section class="invoice-total" style="margin-top:14px"><p><b>الإجمالي المتفق عليه:</b> <b>' + money(inv.agreed_total) + '</b></p><p>موزع على البنود بنسبة التكلفة الأصلية لكل بند.</p></section>'
       : '';
 
-    // كل مستندات «خصم ومرتجع» المرتبطة بالفاتورة دي
-    let discountTotal = 0, discountBlock = '';
+    // المرتجعات والخصومات: مستندان منفصلان، كل واحد بقيمته وباسمه
+    let returnDocs = [], discounts = [];
     try {
       const rets = await client.from('returns').select('id,return_number,return_date,notes').eq('sale_id', inv.sale_id).order('return_date');
-      const docs = rets.data || [];
-      if (docs.length) {
-        const lines = await client.from('return_lines').select('return_id,quantity,financial_credit_amount').in('return_id', docs.map((d) => d.id));
+      returnDocs = rets.data || [];
+      if (returnDocs.length) {
+        const rl = await client.from('return_lines').select('return_id,quantity,financial_credit_amount').in('return_id', returnDocs.map((d) => d.id));
         const byDoc = new Map();
-        (lines.data || []).forEach((row) => {
+        (rl.data || []).forEach((row) => {
           const acc = byDoc.get(row.return_id) || { pieces: 0, credit: 0 };
           acc.pieces += Number(row.quantity || 0);
           acc.credit += Number(row.financial_credit_amount || 0);
           byDoc.set(row.return_id, acc);
         });
-        discountTotal = docs.reduce((sum, d) => sum + Number(byDoc.get(d.id)?.credit || 0), 0);
-        const docRows = docs.map((d) => '<tr><td><b>' + esc(d.return_number) + '</b></td><td>' + esc(d.return_date || '—') + '</td><td>' + String(byDoc.get(d.id)?.pieces || 0) + '</td><td>' + money(byDoc.get(d.id)?.credit || 0) + '</td><td>' + esc(d.notes || '—') + '</td></tr>').join('');
-        discountBlock = '<section class="invoice-total" style="margin-top:14px"><p><b>خصم ومرتجع</b> على هذه الفاتورة</p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القطع</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + docRows + '</tbody></table>';
+        returnDocs = returnDocs.map((d) => ({ ...d, pieces: byDoc.get(d.id)?.pieces || 0, credit: byDoc.get(d.id)?.credit || 0 }));
       }
-    } catch (e) { /* العرض الأساسي للفاتورة يكمل حتى لو تعذر جلب الخصومات */ }
+    } catch (e) { /* العرض الأساسي يكمل حتى لو تعذر جلب المرتجعات */ }
+    try {
+      const ds = await client.from('sale_discounts').select('id,document_number,discount_date,amount,reason').eq('sale_id', inv.sale_id).order('discount_date');
+      discounts = (ds.data || []).map((d) => ({ ...d, amount: Number(d.amount || 0) }));
+    } catch (e) { /* العرض الأساسي يكمل حتى لو تعذر جلب الخصومات */ }
+
+    const t = {
+      gross: Number(bal.invoice_total || 0),
+      returnPieces: returnDocs.reduce((s2, d) => s2 + Number(d.pieces || 0), 0),
+      returnCredit: returnDocs.reduce((s2, d) => s2 + Number(d.credit || 0), 0),
+      discountAmount: discounts.reduce((s2, d) => s2 + Number(d.amount || 0), 0),
+      paid: Number(bal.collected_total || 0),
+    };
+    t.net = Math.max(t.gross - t.returnCredit - t.discountAmount, 0);
+    t.remaining = Math.max(t.net - t.paid, 0);
+    const rows = totalsRows(t);
+
+    const returnBlock = returnDocs.length
+      ? '<section class="invoice-total" style="margin-top:14px"><p><b>مرتجعات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القطع</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
+        + returnDocs.map((d) => '<tr><td><b>' + esc(d.return_number) + '</b></td><td>' + esc(d.return_date || '—') + '</td><td>' + String(d.pieces) + '</td><td>' + money(d.credit) + '</td><td>' + esc(d.notes || '—') + '</td></tr>').join('')
+        + '</tbody></table>'
+      : '';
+    const discountBlock = discounts.length
+      ? '<section class="invoice-total" style="margin-top:14px"><p><b>خصومات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
+        + discounts.map((d) => '<tr><td><b>' + esc(d.document_number) + '</b></td><td>' + esc(d.discount_date || '—') + '</td><td>' + money(d.amount) + '</td><td>' + esc(d.reason || '—') + '</td></tr>').join('')
+        + '</tbody></table>'
+      : '';
+
+    const a4 = '<article class="invoice-sheet a4" dir="rtl"><header><div><strong>مصنعي</strong><small>إدارة المصنع</small></div><div><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div></header>'
+      + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
+      + '<table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
+      + agreedBlock + '<section class="invoice-total">' + rowsHtml(rows) + '</section>'
+      + returnBlock + discountBlock
+      + (sale?.notes ? '<div class="invoice-note"><b>ملاحظات:</b> ' + esc(sale.notes) + '</div>' : '')
+      + '<footer>مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. المرتجع والخصم مستندان منفصلان ومستقلان عن هذه الفاتورة.</footer></article>';
+
+    const thermalRows = '<table class="th-lines"><thead><tr><th>الصنف</th><th>كمية</th><th>قيمة</th></tr></thead><tbody>'
+      + (l.data || []).map((x) => {
+        const md = models.find((z) => z.id === x.model_id);
+        const amt = hasAgreed && x.agreed_line_total != null ? x.agreed_line_total : x.line_total;
+        return '<tr><td>' + esc(md?.code || '—') + '</td><td>' + String(x.quantity) + '</td><td>' + money(amt) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    const thermal = '<article class="invoice-sheet thermal" dir="rtl"><header><strong>مصنعي</strong><small>إدارة المصنع</small></header>'
+      + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
+      + thermalRows
+      + '<div class="th-totals">' + rowsHtml(rows) + '</div>'
+      + (t.returnPieces > 0 ? '<div class="th-note">مرتجع: ' + String(t.returnPieces) + ' قطعة</div>' : '')
+      + '<footer>إعادة الطباعة لا تنشئ حركة جديدة.</footer></article>';
 
     document.getElementById('invoicePrintRoot')?.remove();
-    document.body.insertAdjacentHTML('beforeend','<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceSaleReturn">مرتجع</button><button id="invoiceSaleDiscount">خصم</button><button id="doPrint">طباعة A4</button></div><article class="invoice-sheet" dir="rtl"><header><div><strong>مصنعي</strong><small>إدارة المصنع</small></div><div><h1>فاتورة بيع</h1><p>رقم: <b>'+esc(inv.invoice_number)+'</b></p><p>التاريخ: '+esc(inv.invoice_date)+'</p><p>النوع: '+kind+'</p></div></header><section class="invoice-info"><div><small>العميل</small><b>'+esc(customer)+'</b></div><div><small>الإجمالي</small><b>'+money(bal.invoice_total)+'</b></div></section><table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'+agreedBlock+'<section class="invoice-total"><p>الإجمالي: <b>'+money(bal.invoice_total)+'</b></p>'+(discountTotal>0?'<p>خصم ومرتجع: <b>'+money(discountTotal)+'</b></p><p>الصافي بعد الخصم: <b>'+money(Number(bal.invoice_total||0)-discountTotal)+'</b></p>':'')+'</section>'+discountBlock+(sale?.notes?'<div class="invoice-note"><b>ملاحظات:</b> '+esc(sale.notes)+'</div>':'')+'<footer>مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. مستند الخصم مستند منفصل ومستقل عن هذه الفاتورة.</footer></article></div>');
-    document.getElementById('closePrint').onclick=()=>document.getElementById('invoicePrintRoot')?.remove();
-    document.getElementById('invoiceSaleReturn').onclick=()=>{
+    document.body.classList.remove('view-thermal');
+    document.body.insertAdjacentHTML('beforeend', '<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceSaleReturn">مرتجع</button><button id="invoiceSaleDiscount">خصم</button><button id="toggleThermal">معاينة حراري</button><button id="doPrint">طباعة A4</button><button id="doPrintThermal">طباعة حراري</button></div>' + a4 + thermal + '</div>');
+    document.getElementById('closePrint').onclick = () => { document.body.classList.remove('view-thermal'); document.getElementById('invoicePrintRoot')?.remove(); };
+    document.getElementById('invoiceSaleReturn').onclick = () => {
       if (typeof window.openSaleDiscountReturn !== 'function') { alert('شاشة المرتجع غير جاهزة.'); return; }
       document.getElementById('invoicePrintRoot')?.remove();
       window.openSaleDiscountReturn({ invoiceId: inv.id, onDone: () => printInvoice(id) });
     };
-    document.getElementById('invoiceSaleDiscount').onclick=()=>{
+    document.getElementById('invoiceSaleDiscount').onclick = () => {
       if (typeof window.openSaleDiscount !== 'function') { alert('شاشة الخصم غير جاهزة.'); return; }
       document.getElementById('invoicePrintRoot')?.remove();
       window.openSaleDiscount({ invoiceId: inv.id, onDone: () => printInvoice(id) });
     };
-    document.getElementById('doPrint').onclick=()=>{document.body.classList.add('printing-invoice');window.print();setTimeout(()=>document.body.classList.remove('printing-invoice'),300);};
+    document.getElementById('toggleThermal').onclick = (e) => {
+      const on = document.body.classList.toggle('view-thermal');
+      e.currentTarget.textContent = on ? 'معاينة A4' : 'معاينة حراري';
+    };
+    const doPrint = (mode) => {
+      document.getElementById('invoicePageSize')?.remove();
+      const st = document.createElement('style');
+      st.id = 'invoicePageSize';
+      st.textContent = mode === 'thermal' ? '@page{size:80mm auto;margin:2mm}' : '@page{size:A4;margin:8mm}';
+      document.head.appendChild(st);
+      document.body.classList.remove('printing-invoice', 'printing-thermal');
+      document.body.classList.add(mode === 'thermal' ? 'printing-thermal' : 'printing-invoice');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-invoice', 'printing-thermal'), 400);
+    };
+    document.getElementById('doPrint').onclick = () => doPrint('a4');
+    document.getElementById('doPrintThermal').onclick = () => doPrint('thermal');
   }
-  window.__printMasna3iInvoice=printInvoice;
+  window.__printMasna3iInvoice = printInvoice;
 })();
