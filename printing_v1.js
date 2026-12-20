@@ -70,6 +70,23 @@
       discounts = (ds.data || []).map((d) => ({ ...d, amount: Number(d.amount || 0) }));
     } catch (e) { /* العرض الأساسي يكمل حتى لو تعذر جلب الخصومات */ }
 
+    // مستندات العكس (الخصم والمرتجع) — بتظهر كسطر منفصل، والأصل بيفضل زي ما هو
+    let discountReversals = [], returnReversals = [];
+    try {
+      if (discounts.length) {
+        const dr = await client.from('sale_discount_reversals').select('id,document_number,reversal_date,amount,reason,discount_id').in('discount_id', discounts.map((d) => d.id));
+        discountReversals = dr.data || [];
+      }
+    } catch (e) { /* العرض يكمل */ }
+    try {
+      if (returnDocs.length) {
+        const rr = await client.from('sale_return_reversals').select('id,document_number,reversal_date,amount,reason,return_id').in('return_id', returnDocs.map((d) => d.id));
+        returnReversals = rr.data || [];
+      }
+    } catch (e) { /* العرض يكمل */ }
+    const discountReversed = new Set(discountReversals.map((r) => r.discount_id));
+    const returnReversed = new Set(returnReversals.map((r) => r.return_id));
+
     const t = {
       gross: Number(bal.invoice_total || 0),
       returnPieces: returnDocs.reduce((s2, d) => s2 + Number(d.pieces || 0), 0),
@@ -83,12 +100,12 @@
 
     const returnBlock = returnDocs.length
       ? '<section class="invoice-total" style="margin-top:14px"><p><b>مرتجعات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القطع</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
-        + returnDocs.map((d) => '<tr><td><b>' + esc(d.return_number) + '</b></td><td>' + esc(d.return_date || '—') + '</td><td>' + String(d.pieces) + '</td><td>' + money(d.credit) + '</td><td>' + esc(d.notes || '—') + '</td></tr>').join('')
+        + returnDocs.map((d) => '<tr><td><b>' + esc(d.return_number) + '</b> ' + (returnReversed.has(d.id) ? '<small class="rev-flag">(معكوس)</small>' : '<button type="button" class="inv-rev" data-rev-return="' + esc(d.id) + '">عكس</button>') + '</td><td>' + esc(d.return_date || '—') + '</td><td>' + String(d.pieces) + '</td><td>' + money(d.credit) + '</td><td>' + esc(d.notes || '—') + '</td></tr>').join('')
         + '</tbody></table>'
       : '';
     const discountBlock = discounts.length
       ? '<section class="invoice-total" style="margin-top:14px"><p><b>خصومات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
-        + discounts.map((d) => '<tr><td><b>' + esc(d.document_number) + '</b></td><td>' + esc(d.discount_date || '—') + '</td><td>' + money(d.amount) + '</td><td>' + esc(d.reason || '—') + '</td></tr>').join('')
+        + discounts.map((d) => '<tr><td><b>' + esc(d.document_number) + '</b> ' + (discountReversed.has(d.id) ? '<small class="rev-flag">(معكوس)</small>' : '<button type="button" class="inv-rev" data-rev-discount="' + esc(d.id) + '">عكس</button>') + '</td><td>' + esc(d.discount_date || '—') + '</td><td>' + money(d.amount) + '</td><td>' + esc(d.reason || '—') + '</td></tr>').join('')
         + '</tbody></table>'
       : '';
 
@@ -96,7 +113,8 @@
       + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
       + '<table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock + '<section class="invoice-total">' + rowsHtml(rows) + '</section>'
-      + returnBlock + discountBlock
+      + returnBlock + (returnReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس مرتجع</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + returnReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
+      + discountBlock + (discountReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس خصم</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + discountReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
       + (sale?.notes ? '<div class="invoice-note"><b>ملاحظات:</b> ' + esc(sale.notes) + '</div>' : '')
       + '<footer>مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. المرتجع والخصم مستندان منفصلان ومستقلان عن هذه الفاتورة.</footer></article>';
 
@@ -115,6 +133,7 @@
     document.getElementById('invoicePrintRoot')?.remove();
     document.body.classList.remove('view-thermal');
     document.body.insertAdjacentHTML('beforeend', '<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceSaleReturn">مرتجع</button><button id="invoiceSaleDiscount">خصم</button><button id="toggleThermal">معاينة حراري</button><button id="doPrint">طباعة A4</button><button id="doPrintThermal">طباعة حراري</button></div>' + a4 + thermal + '</div>');
+    const root = document.getElementById('invoicePrintRoot');
     document.getElementById('closePrint').onclick = () => { document.body.classList.remove('view-thermal'); document.getElementById('invoicePrintRoot')?.remove(); };
     document.getElementById('invoiceSaleReturn').onclick = () => {
       if (typeof window.openSaleDiscountReturn !== 'function') { alert('شاشة المرتجع غير جاهزة.'); return; }
@@ -130,6 +149,28 @@
       const on = document.body.classList.toggle('view-thermal');
       e.currentTarget.textContent = on ? 'معاينة A4' : 'معاينة حراري';
     };
+    root.querySelectorAll('[data-rev-return]').forEach((btn) => {
+      btn.onclick = async () => {
+        const num = prompt('رقم مستند عكس المرتجع:');
+        if (!num) return;
+        const reason = prompt('سبب عكس المرتجع (٣ حروف على الأقل):');
+        if (!reason) return;
+        const { error } = await client.rpc('post_sale_return_reversal', { p_return_id: btn.dataset.revReturn, p_document_number: num, p_reason: reason, p_reversal_date: new Date().toISOString().slice(0, 10) });
+        if (error) { alert('مرفوض: ' + error.message); return; }
+        printInvoice(id);
+      };
+    });
+    root.querySelectorAll('[data-rev-discount]').forEach((btn) => {
+      btn.onclick = async () => {
+        const num = prompt('رقم مستند عكس الخصم:');
+        if (!num) return;
+        const reason = prompt('سبب عكس الخصم (٣ حروف على الأقل):');
+        if (!reason) return;
+        const { error } = await client.rpc('post_sale_discount_reversal', { p_discount_id: btn.dataset.revDiscount, p_document_number: num, p_reason: reason, p_reversal_date: new Date().toISOString().slice(0, 10) });
+        if (error) { alert('مرفوض: ' + error.message); return; }
+        printInvoice(id);
+      };
+    });
     const doPrint = (mode) => {
       document.getElementById('invoicePageSize')?.remove();
       const st = document.createElement('style');

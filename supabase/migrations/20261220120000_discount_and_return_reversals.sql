@@ -31,12 +31,12 @@ create table if not exists public.sale_return_reversals (
 drop trigger if exists set_factory_scope on public.sale_discount_reversals;
 create trigger set_factory_scope before insert on public.sale_discount_reversals for each row execute function private.set_factory_scope();
 drop trigger if exists lock_document_mutation on public.sale_discount_reversals;
-create trigger lock_document_mutation before update or delete on public.sale_discount_reversals for each row execute function private.lock_document_mutation();
+create trigger lock_document_mutation before update or delete on public.sale_discount_reversals for each row execute function private.block_committed_document_change();
 
 drop trigger if exists set_factory_scope on public.sale_return_reversals;
 create trigger set_factory_scope before insert on public.sale_return_reversals for each row execute function private.set_factory_scope();
 drop trigger if exists lock_document_mutation on public.sale_return_reversals;
-create trigger lock_document_mutation before update or delete on public.sale_return_reversals for each row execute function private.lock_document_mutation();
+create trigger lock_document_mutation before update or delete on public.sale_return_reversals for each row execute function private.block_committed_document_change();
 
 alter table public.sale_discount_reversals enable row level security;
 alter table public.sale_return_reversals enable row level security;

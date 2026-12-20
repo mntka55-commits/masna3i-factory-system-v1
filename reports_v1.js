@@ -62,9 +62,10 @@
       client.from('expenses').select('id,expense_number,expense_date,amount,cost_type,account_id,description').gte('expense_date', from).lte('expense_date', to),
       client.from('returns').select('id,return_number,return_date,sale_id,notes,customer_note').gte('return_date', from).lte('return_date', to),
       client.from('return_lines').select('return_id,financial_credit_amount'),
-      client.from('sale_discounts').select('id,document_number,discount_date,amount,reason,sale_id').gte('discount_date', from).lte('discount_date', to)
+      client.from('sale_discounts').select('id,document_number,discount_date,amount,reason,sale_id').gte('discount_date', from).lte('discount_date', to),
+      client.from('sale_discount_reversals').select('id,document_number,reversal_date,amount,reason,discount_id').gte('reversal_date', from).lte('reversal_date', to)
     ]);
-    [daily, models, inventory, customers, suppliers, dq, ready, wip, money, clearance, invoices, salesRows, purchases, movements, expenses, returnsRows, returnLinesRows, discountRows]
+    [daily, models, inventory, customers, suppliers, dq, ready, wip, money, clearance, invoices, salesRows, purchases, movements, expenses, returnsRows, returnLinesRows, discountRows, discountReversalRows]
       .forEach((r) => { if (r.error) throw r.error; });
     return {
       daily: daily.data || [], models: models.data || [], inventory: inventory.data || [],
@@ -74,7 +75,8 @@
       purchases: purchases.data || [], movements: movements.data || [], expenses: expenses.data || [],
       returns: returnsRows.data || [],
       returnLines: returnLinesRows.data || [],
-      discounts: discountRows.data || []
+      discounts: discountRows.data || [],
+      discountReversals: discountReversalRows.data || []
     };
   }
 
@@ -108,7 +110,8 @@
       const qualityIssues = sum(d.dq, 'issue_count');
 
       // صافي الربح = الهامش الإجمالي (المبيعات − تكلفة المبيعات) − المصروفات المتغيرة − المصروفات الثابتة
-      const discountTotal = sum(d.discounts, 'amount');
+      // الخصومات المعكوسة بترجع تتخصم من صافي الربح العكسي (مش بتتخصم مرتين)
+      const discountTotal = sum(d.discounts, 'amount') - sum(d.discountReversals, 'amount');
       const profit = grossMargin - variable - fixed - discountTotal;
 
       // أفضل عميل بالمبلغ وبالكمية
