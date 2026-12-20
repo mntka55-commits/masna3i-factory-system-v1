@@ -79,3 +79,4 @@ table tbody td{border-bottom:1px solid #EFEAE0!important;color:var(--brand-graph
 .auth-card .link-button{color:var(--brand-green)!important;font-weight:700;font-size:13px;text-decoration:underline;background:none!important;border:0!important;padding:0!important}
 .auth-card .global-status.info{color:var(--brand-green)!important;background:#EAF1F0!important;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.7}
 .auth-card .global-status.error{background:#FBEDEB;border-radius:10px;padding:10px 12px;font-size:12px}
+.auth-card .global-status:empty{display:none!important;background:none!important;padding:0!important;min-height:0!important}

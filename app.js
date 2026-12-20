@@ -299,7 +299,7 @@ async function buildShell() {
     return `<div class="nav-group${index > 0 ? ' with-divider' : ''}"><div class="nav-group-label">${group.label}</div>${items}</div>`;
   }).join('');
 
-  const todayLabel = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium' }).format(new Date());
+  const todayLabel = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'medium' }).format(new Date());
 
   app.innerHTML = `
     <div class="app-shell">
