@@ -6,7 +6,7 @@
   const low = rows.filter((r) => r.minimum_stock != null && Number(r.current_quantity || 0) <= Number(r.minimum_stock));
   const tableRows = rows.map((r) => `<tr><td><b>${escapeHtml(r.name)}</b><br><span class="subtext">${escapeHtml(r.code)}</span></td><td>${escapeHtml(r.kind === 'fabric' ? 'قماش' : 'إكسسوار')}</td><td>${qty(r.current_quantity)} ${escapeHtml(r.unit)}</td><td>${r.minimum_stock == null ? '—' : qty(r.minimum_stock)}</td><td><span class="status-pill ${low.includes(r) ? 'warning' : 'ok'}">${low.includes(r) ? 'حد أدنى' : 'جيد'}</span></td><td><button class="table-button" data-stocktake="${r.material_id}">جرد مخزن</button></td></tr>`);
   document.getElementById('view').innerHTML = `
-    <div class="hero"><div><h2>المخزن</h2><p>الأقمشة والإكسسوارات — بدون مخزون سالب.</p></div><button class="button secondary" id="openStocktakeAll">＋ جرد مخزن</button></div>
+    <div class="hero"><div><h2>المخزن</h2><p>الأقمشة والإكسسوارات — بدون مخزون سالب.</p></div><div class="hero-actions"><button class="button secondary" type="button" id="openNewMaterialInventory">＋ خامة جديدة</button><button class="button secondary" id="openStocktakeAll">＋ جرد مخزن</button></div></div>
     <div class="stats-grid">${statCard('▣','إجمالي الأصناف',qty(rows.length),'أصناف مسجلة')}${statCard('⚠','أقل مخزون',qty(low.length),'تحتاج متابعة')}${statCard('✓','مخزون سالب','0','الحركة مرفوضة عند النزول تحت الصفر')}${statCard('◈','أرصدة فعلية',qty(rows.reduce((s,r)=>s+Number(r.current_quantity||0),0)),'بوحدات كل صنف')}</div>
     <div class="panel">${table(['الصنف','النوع','الكمية النظامية','الحد الأدنى','الحالة',''], tableRows, 'لا توجد خامات مسجلة حتى الآن.')}</div>`;
 
@@ -57,6 +57,10 @@
       if(error){status.textContent='تعذر تسجيل الجرد: '+error.message;button.disabled=false;button.textContent='حفظ الجرد';return;}
       close(); setStatus('تم تسجيل جرد المخزن وتحديث رصيد الصنف.','info'); await renderRoute(true);
     };
+  };
+  document.getElementById('openNewMaterialInventory').onclick=()=>{
+    if (typeof window.masna3iOpenMaterialForm==='function') window.masna3iOpenMaterialForm();
+    else alert('تعذر فتح نموذج الخامة. حدّث الصفحة وحاول تاني.');
   };
   document.getElementById('openStocktakeAll').onclick=()=>openStocktake();
   document.querySelectorAll('[data-stocktake]').forEach(b=>b.onclick=()=>openStocktake(b.dataset.stocktake));

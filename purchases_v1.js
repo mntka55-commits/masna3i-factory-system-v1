@@ -117,7 +117,15 @@
       fetchOne('v_purchase_totals', 'purchase_invoice_id,total_amount'),
     ]);
     const rows = purchases.map((p) => `<tr><td>${escapeHtml(p.invoice_number)}</td><td>${escapeHtml(suppliers.find((s)=>s.id===p.supplier_id)?.name || '—')}</td><td>${escapeHtml(p.purchase_date)}</td><td>${money(totals.find((t)=>t.purchase_invoice_id===p.id)?.total_amount)}</td><td><button class="table-button" type="button" data-purchase-details="${p.id}">التفاصيل</button></td></tr>`);
-    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>المشتريات</h2><p>الشراء يزيد المخزون ويسجل حركة المورد — ليس مصروف تشغيل.</p></div><button class="button">＋ شراء جديد</button></div><div class="panel purchase-note"><b>قاعدة تشغيلية:</b> الشراء يدخل المخزون ويحفظ سعره التاريخي لكل سطر شراء.</div><div class="panel">${table(['رقم الفاتورة','المورد','التاريخ','الإجمالي','الإجراء'], rows, 'لا توجد فواتير شراء حتى الآن.')}</div>`;
+    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>المشتريات</h2><p>الشراء يزيد المخزون ويسجل حركة المورد — ليس مصروف تشغيل.</p></div><div class="hero-actions"><button class="button secondary" type="button" id="openNewMaterialPurchases">＋ خامة جديدة</button><button class="button" type="button">＋ شراء جديد</button></div></div><div class="panel purchase-note"><b>قاعدة تشغيلية:</b> الشراء يدخل المخزون ويحفظ سعره التاريخي لكل سطر شراء.</div><div class="panel">${table(['رقم الفاتورة','المورد','التاريخ','الإجمالي','الإجراء'], rows, 'لا توجد فواتير شراء حتى الآن.')}</div>`;
   }
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest?.('#openNewMaterialPurchases');
+    if (!button) return;
+    event.preventDefault();
+    if (typeof window.masna3iOpenMaterialForm === 'function') window.masna3iOpenMaterialForm();
+    else alert('تعذر فتح نموذج الخامة. حدّث الصفحة وحاول تاني.');
+  }, true);
+
   window.purchasesView = purchasesView;
 })();

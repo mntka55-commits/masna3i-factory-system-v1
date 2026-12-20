@@ -76,6 +76,8 @@
             <input id="cutPieces" type="number" min="1" step="1" required placeholder="مثال: 200" />
           </label>
 
+          <div class="rule-box cut-accessory-note" id="cutAccessoryNote" hidden></div>
+
           <label>ملاحظات
             <textarea id="cutNotes" rows="3" placeholder="ملاحظات اختيارية عن القصة"></textarea>
           </label>
@@ -120,6 +122,61 @@
     };
 
     bindRows();
+
+    // The database consumes the model's accessories from stock on every posted
+    // cutting (model_materials x pieces, FIFO). Show the operator that number
+    // before saving so nothing leaves the store room silently.
+    const accessoryNote = document.getElementById('cutAccessoryNote');
+    const modelSelect = document.getElementById('cutModel');
+    const piecesInput = document.getElementById('cutPieces');
+    let modelAccessories = [];
+    let accessoryToken = 0;
+    const round3 = (n) => Math.round(n * 1000) / 1000;
+
+    function renderAccessoryNote() {
+      if (!modelAccessories.length) { accessoryNote.hidden = true; accessoryNote.innerHTML = ''; return; }
+      accessoryNote.hidden = false;
+      const pieces = Number(piecesInput.value);
+      if (!Number.isInteger(pieces) || pieces <= 0) {
+        const recipe = modelAccessories.map((a) => `${escapeHtml(a.name)} × ${qty(a.perPiece)} ${escapeHtml(a.unit)} للقطعة`).join(' · ');
+        accessoryNote.innerHTML = `<b>هيتم صرف إكسسوارات مع القصة:</b> ${recipe} — اكتب عدد القطع لعرض الكمية الكلية.`;
+        return;
+      }
+      let short = false;
+      const lines = modelAccessories.map((a) => {
+        const need = round3(a.perPiece * pieces);
+        const isShort = a.available < need;
+        if (isShort) short = true;
+        return `${escapeHtml(a.name)} <b>${qty(need)}</b> ${escapeHtml(a.unit)}${isShort ? ` <span class="status-pill warning">المتاح ${qty(a.available)} فقط</span>` : ''}`;
+      });
+      accessoryNote.innerHTML = `<b>هيتم صرف من المخزن مع القصة:</b> ${lines.join(' · ')}`
+        + (short ? '<div style="margin-top:7px;font-weight:700">⚠ الإكسسوار مش كافي — التسجيل هيترفض لحد ما تسجل شراء.</div>' : '');
+    }
+
+    async function loadModelAccessories(modelId) {
+      const token = ++accessoryToken;
+      if (!modelId) { modelAccessories = []; renderAccessoryNote(); return; }
+      const { data, error } = await client
+        .from('model_materials')
+        .select('quantity_per_piece, material_id, materials(name, code, unit, kind)')
+        .eq('model_id', modelId);
+      if (token !== accessoryToken) return;
+      if (error) { modelAccessories = []; accessoryNote.hidden = true; return; }
+      modelAccessories = (data || [])
+        .filter((row) => row.materials && row.materials.kind === 'accessory' && Number(row.quantity_per_piece) > 0)
+        .map((row) => ({
+          name: row.materials.name,
+          code: row.materials.code,
+          unit: row.materials.unit,
+          perPiece: Number(row.quantity_per_piece),
+          available: Number((inventory.find((x) => x.material_id === row.material_id) || {}).current_quantity || 0),
+        }));
+      renderAccessoryNote();
+    }
+
+    modelSelect.onchange = () => { loadModelAccessories(modelSelect.value); };
+    piecesInput.oninput = renderAccessoryNote;
+    renderAccessoryNote();
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();

@@ -27,12 +27,13 @@
     return { suppliers: suppliers || 0, materials: materials || 0 };
   }
 
-  function openSetup(missing) {
+  function openSetup(missing, opts = {}) {
+    const standalone = !!opts.standalone;
     document.querySelector('.modal-backdrop.purchase-prereq-modal')?.remove();
     const modal = document.createElement('div');
     modal.className = 'modal-backdrop purchase-prereq-modal';
     modal.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true">
-      <div class="modal-head"><div><h3>تجهيز بيانات الشراء</h3><span>قبل تسجيل أول شراء نحتاج تعريف المورد والخامة مرة واحدة.</span></div><button type="button" class="modal-close" data-close>×</button></div>
+      <div class="modal-head"><div><h3>${standalone ? 'إضافة خامة جديدة' : 'تجهيز بيانات الشراء'}</h3><span>${standalone ? 'أضف خامة أو إكسسوار في أي وقت — تقدر تضيف أكثر من واحدة قبل ما تقفل.' : 'قبل تسجيل أول شراء نحتاج تعريف المورد والخامة مرة واحدة.'}</span></div><button type="button" class="modal-close" data-close>×</button></div>
       <div class="modal-form">
         ${missing.suppliers ? `<div class="panel"><h4>إضافة مورد</h4><label>اسم المورد<input id="quickSupplierName" maxlength="120" placeholder="مثال: مورد الأقمشة" required /></label><label>الهاتف<input id="quickSupplierPhone" maxlength="50" placeholder="اختياري" /></label><button type="button" class="button" id="saveQuickSupplier">حفظ المورد</button><div id="supplierStatus" class="modal-status"></div></div>` : ''}
         ${missing.materials ? `<div class="panel"><h4>إضافة خامة</h4><label>كود الخامة<input id="quickMaterialCode" maxlength="60" placeholder="مثال: FAB-001" required /></label><label>اسم الخامة<input id="quickMaterialName" maxlength="120" placeholder="مثال: قماش كريب أسود" required /></label><label>النوع<select id="quickMaterialKind"><option value="fabric">قماش</option><option value="accessory">إكسسوار</option></select></label><label>الوحدة<select id="quickMaterialUnit"><option value="meter">متر</option><option value="piece">قطعة</option><option value="kg">كيلو</option></select></label><label>الحد الأدنى<input id="quickMaterialMin" type="number" min="0" step="0.001" placeholder="اختياري" /></label><button type="button" class="button" id="saveQuickMaterial">حفظ الخامة</button><div id="materialStatus" class="modal-status"></div></div>` : ''}
@@ -40,10 +41,25 @@
       </div>
     </div>`;
     document.body.appendChild(modal);
-    modal.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => modal.remove());
+    const closeModal = () => {
+      modal.remove();
+      if (!standalone) return;
+      try { if (typeof clearReadCache === 'function') clearReadCache(); } catch (e) { /* ignore */ }
+      try { if (typeof renderRoute === 'function') renderRoute(true); } catch (e) { /* ignore */ }
+    };
+    modal.querySelectorAll('[data-close]').forEach((b) => b.onclick = closeModal);
 
     const refresh = async () => {
       const c = await counts();
+      if (standalone) {
+        const codeEl = modal.querySelector('#quickMaterialCode');
+        const nameEl = modal.querySelector('#quickMaterialName');
+        const minEl = modal.querySelector('#quickMaterialMin');
+        if (codeEl) { codeEl.value = ''; codeEl.focus(); }
+        if (nameEl) nameEl.value = '';
+        if (minEl) minEl.value = '';
+        return;
+      }
       if (c.suppliers && c.materials) { modal.remove(); alert('تم تجهيز بيانات الشراء. اضغط «شراء جديد» مرة أخرى.'); }
     };
 
@@ -95,4 +111,8 @@
   }
 
   document.addEventListener('click', guard, true);
+
+  // Opens the same "add material" form on demand, so a second material can be
+  // added after the first one without going through the purchase setup again.
+  window.masna3iOpenMaterialForm = () => openSetup({ suppliers: false, materials: true }, { standalone: true });
 })();
