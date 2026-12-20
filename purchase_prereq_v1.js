@@ -41,9 +41,13 @@
       </div>
     </div>`;
     document.body.appendChild(modal);
+    const openHash = location.hash;
+    let savedAny = false;
     const closeModal = () => {
       modal.remove();
-      if (!standalone) return;
+      // Only refresh the screen we came from, and only if the operator stayed on
+      // it. Refreshing after a navigation would race that screen's own render.
+      if (!standalone || !savedAny || location.hash !== openHash) return;
       try { if (typeof clearReadCache === 'function') clearReadCache(); } catch (e) { /* ignore */ }
       try { if (typeof renderRoute === 'function') renderRoute(true); } catch (e) { /* ignore */ }
     };
@@ -55,6 +59,7 @@
         const codeEl = modal.querySelector('#quickMaterialCode');
         const nameEl = modal.querySelector('#quickMaterialName');
         const minEl = modal.querySelector('#quickMaterialMin');
+        savedAny = true;
         if (codeEl) { codeEl.value = ''; codeEl.focus(); }
         if (nameEl) nameEl.value = '';
         if (minEl) minEl.value = '';
