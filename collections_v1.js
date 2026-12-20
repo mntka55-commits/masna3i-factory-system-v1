@@ -31,7 +31,7 @@
       <td>${r.reversal_of_id ? '<span class="status-pill neutral">مستند إلغاء</span>' : '<span class="status-pill ok">مسجل</span>'}</td>
       <td>${r.reversal_of_id
         ? '—'
-        : `<button type="button" class="table-button" data-cancel-collection="${escapeHtml(r.id)}" data-cancel-label="${escapeHtml(r.reference || '')}">إلغاء</button>`}</td>
+        : `<button type="button" class="table-button" data-alloc-collection="${escapeHtml(r.id)}">توزيع</button> <button type="button" class="table-button" data-cancel-collection="${escapeHtml(r.id)}" data-cancel-label="${escapeHtml(r.reference || '')}">إلغاء</button>`}</td>
     </tr>`);
 
   document.getElementById('view').innerHTML = `
