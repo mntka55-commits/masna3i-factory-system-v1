@@ -4,7 +4,7 @@
   async function inventoryView() {
   const rows = await fetchOne('v_inventory_balances', 'material_id,code,name,kind,unit,current_quantity,minimum_stock');
   const low = rows.filter((r) => r.minimum_stock != null && Number(r.current_quantity || 0) <= Number(r.minimum_stock));
-  const tableRows = rows.map((r) => `<tr><td><b>${escapeHtml(r.name)}</b><br><span class="subtext">${escapeHtml(r.code)}</span></td><td>${escapeHtml(r.kind === 'fabric' ? 'قماش' : 'إكسسوار')}</td><td>${qty(r.current_quantity)} ${escapeHtml(r.unit)}</td><td>${r.minimum_stock == null ? '—' : qty(r.minimum_stock)}</td><td><span class="status-pill ${low.includes(r) ? 'warning' : 'ok'}">${low.includes(r) ? 'حد أدنى' : 'جيد'}</span></td><td><button class="table-button" data-stocktake="${r.material_id}">جرد مخزن</button></td></tr>`);
+  const tableRows = rows.map((r) => `<tr><td><b>${escapeHtml(r.name)}</b><br><span class="subtext">${escapeHtml(r.code)}</span></td><td>${escapeHtml(r.kind === 'fabric' ? 'قماش' : 'إكسسوار')}</td><td>${qty(r.current_quantity)} ${escapeHtml(unitLabel(r.unit))}</td><td>${r.minimum_stock == null ? '—' : qty(r.minimum_stock)}</td><td><span class="status-pill ${low.includes(r) ? 'warning' : 'ok'}">${low.includes(r) ? 'حد أدنى' : 'جيد'}</span></td><td><button class="table-button" data-stocktake="${r.material_id}">جرد مخزن</button></td></tr>`);
   document.getElementById('view').innerHTML = `
     <div class="hero"><div><h2>المخزن</h2><p>الأقمشة والإكسسوارات — بدون مخزون سالب.</p></div><div class="hero-actions"><button class="button secondary" type="button" id="openNewMaterialInventory">＋ خامة جديدة</button><button class="button secondary" id="openStocktakeAll">＋ جرد مخزن</button></div></div>
     <div class="stats-grid">${statCard('▣','إجمالي الأصناف',qty(rows.length),'أصناف مسجلة')}${statCard('⚠','أقل مخزون',qty(low.length),'تحتاج متابعة')}${statCard('✓','مخزون سالب','0','الحركة مرفوضة عند النزول تحت الصفر')}${statCard('◈','أرصدة فعلية',qty(rows.reduce((s,r)=>s+Number(r.current_quantity||0),0)),'بوحدات كل صنف')}</div>
@@ -12,7 +12,7 @@
 
   const openStocktake = (materialId = '') => {
     const selected = rows.find(r => r.material_id === materialId) || rows[0];
-    const options = rows.map(r => `<option value="${escapeHtml(r.material_id)}" ${selected?.material_id===r.material_id?'selected':''}>${escapeHtml(r.code)} — ${escapeHtml(r.name)} | النظام: ${qty(r.current_quantity)} ${escapeHtml(r.unit)}</option>`).join('');
+    const options = rows.map(r => `<option value="${escapeHtml(r.material_id)}" ${selected?.material_id===r.material_id?'selected':''}>${escapeHtml(r.code)} — ${escapeHtml(r.name)} | النظام: ${qty(r.current_quantity)} ${escapeHtml(unitLabel(r.unit))}</option>`).join('');
     document.body.insertAdjacentHTML('beforeend', `
       <div class="modal-backdrop" id="stocktakeModal">
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="stocktakeTitle">
@@ -39,8 +39,8 @@
     const sync=()=>{
       const row=rows.find(r=>r.material_id===select.value);
       const sys=Number(row?.current_quantity||0), act=Number(actual.value||0), d=act-sys;
-      system.textContent=`الكمية النظامية: ${qty(sys)} ${row?.unit||''}`;
-      diff.textContent=actual.value===''?'الفرق: —':`الفرق: ${d>0?'+':''}${currency.format(d)} ${row?.unit||''} — ${d===0?'لا توجد حركة':'سيتم تسجيل '+(d>0?'زيادة':'عجز')}`;
+      system.textContent=`الكمية النظامية: ${qty(sys)} ${unitLabel(row?.unit)}`;
+      diff.textContent=actual.value===''?'الفرق: —':`الفرق: ${d>0?'+':''}${currency.format(d)} ${unitLabel(row?.unit)} — ${d===0?'لا توجد حركة':'سيتم تسجيل '+(d>0?'زيادة':'عجز')}`;
     };
     select.onchange=sync; actual.oninput=sync; sync();
     document.getElementById('closeStocktake').onclick=close;

@@ -86,6 +86,8 @@ const moneyWithSign = (value) => isNegativeMoney(value)
   ? `<span class="amount-negative" title="رصيد سالب">⚠ ${money(value)}</span>`
   : money(value);
 const qty = (value) => number.format(Number(value || 0));
+const UNIT_LABELS = { meter: 'متر', piece: 'قطعة', kg: 'كيلو' };
+const unitLabel = (unit) => UNIT_LABELS[unit] || unit || '';
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[c]));
 
 function pageTitle(key) {

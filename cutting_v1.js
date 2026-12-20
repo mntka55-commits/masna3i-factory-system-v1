@@ -5,7 +5,7 @@
   const today = () => new Date().toISOString().slice(0, 10);
 
   function rowTemplate(fabric, rowIndex) {
-    const options = fabric.map((m) => `<option value="${m.material_id}">${escapeHtml(m.code)} — ${escapeHtml(m.name)} (متاح ${qty(m.current_quantity)} ${escapeHtml(m.unit)})</option>`).join('');
+    const options = fabric.map((m) => `<option value="${m.material_id}">${escapeHtml(m.code)} — ${escapeHtml(m.name)} (متاح ${qty(m.current_quantity)} ${escapeHtml(unitLabel(m.unit))})</option>`).join('');
     return `<div class="cut-input-row" data-cut-row="${rowIndex}">
       <label>القماش
         <select data-cut-material required>
@@ -138,7 +138,7 @@
       accessoryNote.hidden = false;
       const pieces = Number(piecesInput.value);
       if (!Number.isInteger(pieces) || pieces <= 0) {
-        const recipe = modelAccessories.map((a) => `${escapeHtml(a.name)} × ${qty(a.perPiece)} ${escapeHtml(a.unit)} للقطعة`).join(' · ');
+        const recipe = modelAccessories.map((a) => `${escapeHtml(a.name)} × ${qty(a.perPiece)} ${escapeHtml(unitLabel(a.unit))} للقطعة`).join(' · ');
         accessoryNote.innerHTML = `<b>هيتم صرف إكسسوارات مع القصة:</b> ${recipe} — اكتب عدد القطع لعرض الكمية الكلية.`;
         return;
       }
@@ -147,7 +147,7 @@
         const need = round3(a.perPiece * pieces);
         const isShort = a.available < need;
         if (isShort) short = true;
-        return `${escapeHtml(a.name)} <b>${qty(need)}</b> ${escapeHtml(a.unit)}${isShort ? ` <span class="status-pill warning">المتاح ${qty(a.available)} فقط</span>` : ''}`;
+        return `${escapeHtml(a.name)} <b>${qty(need)}</b> ${escapeHtml(unitLabel(a.unit))}${isShort ? ` <span class="status-pill warning">المتاح ${qty(a.available)} فقط</span>` : ''}`;
       });
       accessoryNote.innerHTML = `<b>هيتم صرف من المخزن مع القصة:</b> ${lines.join(' · ')}`
         + (short ? '<div style="margin-top:7px;font-weight:700">⚠ الإكسسوار مش كافي — التسجيل هيترفض لحد ما تسجل شراء.</div>' : '');
