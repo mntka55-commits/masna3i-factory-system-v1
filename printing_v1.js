@@ -110,7 +110,6 @@
       + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'
-      + (t.returnPieces > 0 ? '<div class="th-note">مرتجع: ' + String(t.returnPieces) + ' ' + piecesLabel(t.returnPieces) + '</div>' : '')
       + '<footer>إعادة الطباعة لا تنشئ حركة جديدة.</footer></article>';
 
     document.getElementById('invoicePrintRoot')?.remove();
