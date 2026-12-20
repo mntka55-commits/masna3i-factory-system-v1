@@ -1,7 +1,7 @@
 .inv-rev{font:inherit;font-size:11px;padding:1px 6px;margin-inline-start:6px;border:1px solid #999;background:#f2f2f2;color:#111;border-radius:3px;cursor:pointer}
 .rev-flag{font-size:10px;color:#555}
 @media print{.inv-rev{display:none!important}}
-.inv-logo{height:18mm;width:auto;display:block}
+.inv-logo{height:12mm;width:auto;display:block}
 .invoice-sheet header{border-bottom:2px solid #0F3D3A}
 .invoice-sheet h1,.invoice-sheet header strong{color:#0F3D3A}
 .invoice-sheet .invoice-info div{border-color:#D4AF7A}
@@ -46,6 +46,9 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
   body.printing-thermal .invoice-sheet.thermal .th-meta p,body.printing-thermal .invoice-sheet.thermal .th-totals p{display:flex!important;justify-content:space-between!important;gap:4px!important}
   body.printing-thermal .invoice-sheet.thermal .th-totals p span{flex:1 1 auto!important;min-width:0!important}
   body.printing-thermal .invoice-sheet.thermal .th-totals p b{flex:0 0 auto!important;white-space:nowrap!important}
+  body.printing-invoice .invoice-sheet.a4 section[style]{margin-top:6px!important}
+  body.printing-invoice .invoice-sheet.a4 header{padding-bottom:6px!important}
+  body.printing-invoice .invoice-sheet.a4 h1{font-size:18px!important}
   body.printing-invoice .invoice-sheet.a4 th,body.printing-invoice .invoice-sheet.a4 td{padding:5px 6px!important}
   body.printing-invoice .invoice-sheet.a4 .invoice-info{margin:10px 0!important}
   body.printing-invoice .invoice-sheet.a4 .invoice-total{margin-top:8px!important}
