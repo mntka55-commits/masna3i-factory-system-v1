@@ -32,7 +32,7 @@
         <td>${qty(r)}</td>
         <td>${c ? money(c.current_cost_per_piece) : '—'}</td>
         <td>${c ? 'آخر قصة مكتملة' : 'لم تُقص بعد'}</td>
-        <td><button class="table-button" data-model="${m.id}">التفاصيل</button></td>
+        <td><button class="table-button" data-model="${m.id}">التفاصيل</button> <button class="table-button" data-basic-edit="model" data-edit-id="${m.id}">تعديل</button></td>
       </tr>`;
     };
   

@@ -111,6 +111,7 @@
         <td>${money(due)}</td>
         <td>${money(credit)}</td>
         <td>
+          <button class="table-button" data-basic-edit="customer" data-edit-id="${escapeHtml(c.id)}">تعديل</button>
           <button class="table-button" data-account-statement="${escapeHtml(c.id)}" data-account-type="customer">فتح الحساب</button>
           ${due > 0 ? `<button class="table-button" data-collect-customer="${escapeHtml(c.id)}">تحصيل</button>` : ''}
         </td>
