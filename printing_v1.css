@@ -49,6 +49,11 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
   body.printing-invoice .invoice-sheet.a4 section[style]{margin-top:6px!important}
   body.printing-invoice .invoice-sheet.a4 header{padding-bottom:6px!important}
   body.printing-invoice .invoice-sheet.a4 h1{font-size:18px!important}
+  body.printing-invoice .invoice-sheet.a4 th,body.printing-invoice .invoice-sheet.a4 td{padding:3px 5px!important}
+  body.printing-invoice .invoice-sheet.a4 .invoice-info{margin:6px 0!important}
+  body.printing-invoice .invoice-sheet.a4 .invoice-info div{padding:6px!important}
+  body.printing-invoice .invoice-sheet.a4 th,body.printing-invoice .invoice-sheet.a4 td{padding:4px 5px!important}
+  body.printing-invoice .invoice-sheet.a4 footer{position:fixed!important;bottom:0!important;left:8mm!important;right:8mm!important;margin:0!important;padding-top:4px!important;font-size:9.5px!important;background:#fff!important}
   body.printing-invoice .invoice-sheet.a4 th,body.printing-invoice .invoice-sheet.a4 td{padding:5px 6px!important}
   body.printing-invoice .invoice-sheet.a4 .invoice-info{margin:10px 0!important}
   body.printing-invoice .invoice-sheet.a4 .invoice-total{margin-top:8px!important}
