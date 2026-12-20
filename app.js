@@ -2,6 +2,8 @@ const SUPABASE_URL = 'https://favitcmfzdlvgtwicxmb.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_to-VILINGqpWLu7Sod8ULQ_YBGMP7MZ';
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const app = document.getElementById('app');
+const INITIAL_AUTH_HASH = (typeof location !== 'undefined' ? location.hash : '') || '';
+if (/type=recovery/.test(INITIAL_AUTH_HASH)) window.__masna3iRecoveryMode = true;
 
 const NAV = [
   ['dashboard', '⌂', 'الرئيسية'],
@@ -165,6 +167,7 @@ function loginScreen(message = '') {
           <label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required /></label>
           <button type="submit">دخول</button>
         </form>
+        <button type="button" id="forgotLink" class="link-button" style="margin-top:14px">نسيت كلمة المرور؟</button>
       </div>
     </div>`;
   document.getElementById('loginForm').addEventListener('submit', async (event) => {
@@ -175,6 +178,68 @@ function loginScreen(message = '') {
       password: document.getElementById('password').value,
     });
     if (error) return setStatus(`تعذر تسجيل الدخول: ${error.message}`, 'error');
+    await route();
+  });
+  const forgot = document.getElementById('forgotLink');
+  if (forgot) forgot.onclick = () => resetRequestScreen(document.getElementById('email').value.trim());
+}
+
+function resetRequestScreen(prefillEmail = '', message = '', kind = '') {
+  app.innerHTML = `
+    <div class="auth-shell">
+      <div class="auth-card">
+        <div class="brand-lockup"><span class="brand-mark">م</span><div><b>مصنعي</b><small>Factory System V1</small></div></div>
+        <h1>استعادة كلمة المرور</h1>
+        <p class="muted">اكتب إيميلك وهنبعتلك لينك تحدّد منه كلمة مرور جديدة.</p>
+        <div class="global-status ${kind}">${escapeHtml(message)}</div>
+        <form id="resetForm" class="stack-form">
+          <label>البريد الإلكتروني<input id="resetEmail" type="email" autocomplete="email" required value="${escapeHtml(prefillEmail)}" /></label>
+          <button type="submit">ابعتلي لينك الاستعادة</button>
+        </form>
+        <button type="button" id="backToLogin" class="link-button" style="margin-top:14px">رجوع لتسجيل الدخول</button>
+      </div>
+    </div>`;
+  document.getElementById('backToLogin').onclick = () => loginScreen();
+  document.getElementById('resetForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = document.getElementById('resetEmail').value.trim();
+    if (!email) return;
+    setStatus('جارٍ إرسال اللينك…');
+    const redirectTo = `${location.origin}${location.pathname}`;
+    const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) return setStatus(`تعذر إرسال اللينك: ${error.message}`, 'error');
+    resetRequestScreen(email, 'لو الإيميل ده مسجل عندنا، هيوصلك لينك لتحديد كلمة مرور جديدة خلال دقيقة. راجع الوارد والسبام.', 'info');
+  });
+}
+
+function newPasswordScreen(message = '') {
+  app.innerHTML = `
+    <div class="auth-shell">
+      <div class="auth-card">
+        <div class="brand-lockup"><span class="brand-mark">م</span><div><b>مصنعي</b><small>Factory System V1</small></div></div>
+        <h1>كلمة مرور جديدة</h1>
+        <p class="muted">اكتب كلمة المرور الجديدة مرتين. 8 حروف على الأقل.</p>
+        <div class="global-status ${message ? 'error' : ''}">${escapeHtml(message)}</div>
+        <form id="newPwForm" class="stack-form">
+          <label>كلمة المرور الجديدة<input id="newPw" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <label>تأكيد كلمة المرور<input id="newPw2" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <button type="submit">حفظ كلمة المرور والدخول</button>
+        </form>
+      </div>
+    </div>`;
+  document.getElementById('newPwForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const p1 = document.getElementById('newPw').value;
+    const p2 = document.getElementById('newPw2').value;
+    if (p1.length < 8) return setStatus('كلمة المرور لازم 8 حروف على الأقل.', 'error');
+    if (p1 !== p2) return setStatus('الكلمتين مش متطابقتين.', 'error');
+    setStatus('جارٍ حفظ كلمة المرور…');
+    const { error } = await client.auth.updateUser({ password: p1 });
+    if (error) return setStatus(`تعذر حفظ كلمة المرور: ${error.message}`, 'error');
+    window.__masna3iPwSet = true;
+    window.__masna3iRecoveryMode = false;
+    setStatus('تم حفظ كلمة المرور. جارٍ الدخول…', 'info');
+    await new Promise((resolve) => setTimeout(resolve, 800));
     await route();
   });
 }
@@ -326,6 +391,10 @@ function bindInnerNav() {
 }
 
 async function route() {
+  if (window.__masna3iRecoveryMode && !window.__masna3iPwSet) return newPasswordScreen();
+  if (/error=/.test(INITIAL_AUTH_HASH) && /otp_expired|access_denied/.test(INITIAL_AUTH_HASH)) {
+    return loginScreen('لينك الاستعادة انتهت صلاحيته. اطلب لينك جديد من «نسيت كلمة المرور؟».');
+  }
   if (routeInFlight) return routeInFlight;
   routeInFlight = (async () => {
     const { data: { session } } = await client.auth.getSession();
@@ -347,6 +416,10 @@ async function route() {
 
 window.addEventListener('hashchange', renderRoute);
 client.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    window.__masna3iRecoveryMode = true;
+    return newPasswordScreen();
+  }
   if (!window.__masna3iBooted) return;
   if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') route();
 });
