@@ -4,6 +4,10 @@ const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_K
 const app = document.getElementById('app');
 const INITIAL_AUTH_HASH = (typeof location !== 'undefined' ? location.hash : '') || '';
 if (/type=recovery/.test(INITIAL_AUTH_HASH)) window.__masna3iRecoveryMode = true;
+try {
+  const authCode = new URLSearchParams(location.search).get('code');
+  if (authCode) { window.__masna3iRecoveryMode = true; client.auth.exchangeCodeForSession(authCode).catch(() => {}); }
+} catch (_) {}
 
 const NAV = [
   ['dashboard', '⌂', 'الرئيسية'],
@@ -234,6 +238,12 @@ function newPasswordScreen(message = '') {
     if (p1.length < 8) return setStatus('كلمة المرور لازم 8 حروف على الأقل.', 'error');
     if (p1 !== p2) return setStatus('الكلمتين مش متطابقتين.', 'error');
     setStatus('جارٍ حفظ كلمة المرور…');
+    let { data: sessionData } = await client.auth.getSession();
+    if (!sessionData?.session) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      ({ data: sessionData } = await client.auth.getSession());
+    }
+    if (!sessionData?.session) return setStatus('اللينك مش صالح أو انتهت صلاحيته. اطلب لينك جديد من «نسيت كلمة المرور؟».', 'error');
     const { error } = await client.auth.updateUser({ password: p1 });
     if (error) return setStatus(`تعذر حفظ كلمة المرور: ${error.message}`, 'error');
     window.__masna3iPwSet = true;
