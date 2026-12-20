@@ -54,7 +54,18 @@
       const pieces = form.querySelector('[name=pieces]');
       pieces.max = String(avail);
     };
-    form.from.onchange = syncAvail;
+    form.from.onchange = () => {
+      // الهدف لازم يبقى موديل تاني — نختار أول موديل مختلف تلقائيًا.
+      if (form.to.value === form.from.value) {
+        const alt = models.find((m) => m.id !== form.from.value);
+        if (alt) form.to.value = alt.id;
+      }
+      syncAvail();
+    };
+    if (form.to.value === form.from.value) {
+      const alt = models.find((m) => m.id !== form.from.value);
+      if (alt) form.to.value = alt.id;
+    }
     syncAvail();
 
     form.addEventListener('submit', async (e) => {
