@@ -8,11 +8,12 @@
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;' }[c]));
   const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' ج';
   const minus = (v) => '−' + money(Math.abs(Number(v || 0)));
+  const piecesLabel = (n) => (n === 1 ? 'قطعة' : n === 2 ? 'قطعتين' : n >= 3 && n <= 10 ? 'قطع' : 'قطعة');
 
   // صفوف الإجماليات بترتيب واحد للورق والشاشة: الإجمالي ← مرتجع ← خصم ← الصافي ← المدفوع ← المتبقي
   function totalsRows(t) {
     const rows = [{ label: 'الإجمالي', value: money(t.gross) }];
-    if (t.returnCredit > 0) rows.push({ label: 'مرتجع (' + String(t.returnPieces) + ' قطعة)', value: minus(t.returnCredit), cls: 'deduct' });
+    if (t.returnCredit > 0) rows.push({ label: 'مرتجع (' + String(t.returnPieces) + ' ' + piecesLabel(t.returnPieces) + ')', value: minus(t.returnCredit), cls: 'deduct' });
     if (t.discountAmount > 0) rows.push({ label: 'خصم على الفاتورة', value: minus(t.discountAmount), cls: 'deduct' });
     if (t.returnCredit > 0 || t.discountAmount > 0) rows.push({ label: 'الصافي', value: money(t.net), cls: 'strong' });
     if (t.paid > 0) rows.push({ label: 'المدفوع', value: money(t.paid) });
@@ -109,7 +110,7 @@
       + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'
-      + (t.returnPieces > 0 ? '<div class="th-note">مرتجع: ' + String(t.returnPieces) + ' قطعة</div>' : '')
+      + (t.returnPieces > 0 ? '<div class="th-note">مرتجع: ' + String(t.returnPieces) + ' ' + piecesLabel(t.returnPieces) + '</div>' : '')
       + '<footer>إعادة الطباعة لا تنشئ حركة جديدة.</footer></article>';
 
     document.getElementById('invoicePrintRoot')?.remove();
