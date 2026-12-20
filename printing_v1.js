@@ -109,7 +109,7 @@
         + '</tbody></table>'
       : '';
 
-    const a4 = '<article class="invoice-sheet a4" dir="rtl"><header><div><strong>مصنعي</strong><small>إدارة المصنع</small></div><div><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div></header>'
+    const a4 = '<article class="invoice-sheet a4" dir="rtl"><header><div><img class="inv-logo" src="./ritaj-logo.svg" alt="ريتاج" /><small>إدارة المصنع</small></div><div><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div></header>'
       + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
       + '<table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock + '<section class="invoice-total">' + rowsHtml(rows) + '</section>'
@@ -124,7 +124,7 @@
         const amt = hasAgreed && x.agreed_line_total != null ? x.agreed_line_total : x.line_total;
         return '<tr><td>' + esc(md?.code || '—') + '</td><td>' + String(x.quantity) + '</td><td>' + money(amt) + '</td></tr>';
       }).join('') + '</tbody></table>';
-    const thermal = '<article class="invoice-sheet thermal" dir="rtl"><header><strong>مصنعي</strong><small>إدارة المصنع</small></header>'
+    const thermal = '<article class="invoice-sheet thermal" dir="rtl"><header><img class="inv-logo th-logo" src="./ritaj-logo-mono.svg" alt="ريتاج" /><small>إدارة المصنع</small></header>'
       + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'

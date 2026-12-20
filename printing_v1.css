@@ -1,6 +1,17 @@
 .inv-rev{font:inherit;font-size:11px;padding:1px 6px;margin-inline-start:6px;border:1px solid #999;background:#f2f2f2;color:#111;border-radius:3px;cursor:pointer}
 .rev-flag{font-size:10px;color:#555}
 @media print{.inv-rev{display:none!important}}
+.inv-logo{height:18mm;width:auto;display:block}
+.invoice-sheet header{border-bottom:2px solid #0F3D3A}
+.invoice-sheet h1,.invoice-sheet header strong{color:#0F3D3A}
+.invoice-sheet .invoice-info div{border-color:#D4AF7A}
+.invoice-sheet .invoice-total{border-top:2px solid #0F3D3A}
+.invoice-sheet .invoice-total p.strong{border-top:1px solid #0F3D3A;border-bottom:1px solid #0F3D3A;color:#0F3D3A}
+.invoice-sheet.thermal .inv-logo.th-logo{height:13mm;margin:0 auto 3px}
+.invoice-sheet.thermal header{border-bottom:1px dashed #0F3D3A}
+.invoice-sheet.thermal .th-totals{border-top:1px dashed #0F3D3A}
+.invoice-sheet.thermal .th-totals p.strong{color:#0F3D3A;border-color:#0F3D3A}
+.invoice-sheet.thermal footer{border-top:1px dashed #0F3D3A}
 .invoice-print-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;overflow:auto;padding:16px}.invoice-print-tools{position:sticky;top:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;padding:10px;background:#fff}.invoice-sheet{width:210mm;min-height:297mm;margin:10px auto;background:#fff;color:#111;padding:14mm;box-sizing:border-box;font-family:Cairo,Arial}.invoice-sheet header{display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:12px}.invoice-sheet header strong{font-size:30px;display:block}.invoice-sheet h1{margin:0 0 6px}.invoice-info{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.invoice-info div{border:1px solid #999;padding:10px}.invoice-info small,.invoice-info b{display:block}.invoice-sheet table{width:100%;border-collapse:collapse}.invoice-sheet th,.invoice-sheet td{border:1px solid #999;padding:8px}.invoice-total{width:45%;margin:18px 0 0 auto;border-top:2px solid #111}.invoice-total p{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:6px;margin:0}.invoice-total p.strong{border-top:1px solid #111;border-bottom:1px solid #111;font-weight:700}.invoice-total p.deduct b{font-weight:700}.invoice-note{border:1px solid #999;padding:10px;margin-top:15px}.invoice-sheet footer{border-top:1px solid #999;margin-top:40px;padding-top:10px;font-size:11px}
 /* نسخة الحراري 80 مم */
 .invoice-sheet.thermal{display:none;width:80mm;min-height:0;margin:10px auto;padding:4mm;font-size:12px;line-height:1.55}
