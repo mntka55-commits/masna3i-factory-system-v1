@@ -26,7 +26,12 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
   body.printing-invoice .invoice-sheet.a4{display:block!important;position:static!important;width:100%!important;max-width:190mm!important;min-height:0!important;height:auto!important;margin:0 auto!important;padding:8mm!important;box-sizing:border-box!important;overflow:visible!important;page-break-before:auto!important;page-break-after:auto!important;break-before:auto!important;break-after:auto!important;box-shadow:none!important}
   body.printing-invoice .invoice-sheet.thermal{display:none!important}
   body.printing-thermal .invoice-sheet.a4{display:none!important}
-  body.printing-thermal .invoice-sheet.thermal{display:block!important;position:static!important;width:74mm!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important;page-break-after:auto!important;box-shadow:none!important}
+  body.printing-thermal .invoice-sheet.thermal{display:block!important;position:static!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important;page-break-after:auto!important;box-shadow:none!important;font-size:11px!important}
+  body.printing-thermal .invoice-sheet.thermal table{table-layout:fixed!important;width:100%!important;font-size:10.5px!important}
+  body.printing-thermal .invoice-sheet.thermal th,body.printing-thermal .invoice-sheet.thermal td{padding:2px 1px!important;word-break:break-word!important}
+  body.printing-thermal .invoice-sheet.thermal .th-meta p,body.printing-thermal .invoice-sheet.thermal .th-totals p{display:flex!important;justify-content:space-between!important;gap:4px!important}
+  body.printing-thermal .invoice-sheet.thermal .th-totals p span{flex:1 1 auto!important;min-width:0!important}
+  body.printing-thermal .invoice-sheet.thermal .th-totals p b{flex:0 0 auto!important;white-space:nowrap!important}
   body.printing-invoice .invoice-sheet.a4 th,body.printing-invoice .invoice-sheet.a4 td{padding:5px 6px!important}
   body.printing-invoice .invoice-sheet.a4 .invoice-info{margin:10px 0!important}
   body.printing-invoice .invoice-sheet.a4 .invoice-total{margin-top:8px!important}

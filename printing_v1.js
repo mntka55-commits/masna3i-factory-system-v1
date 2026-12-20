@@ -138,8 +138,8 @@
         document.body.classList.add('view-thermal');
         const th = document.querySelector('#invoicePrintRoot .invoice-sheet.thermal');
         const px = th ? th.getBoundingClientRect().height : 0;
-        const hmm = Math.max(80, Math.ceil((px * 25.4) / 96) + 4);
-        st.textContent = '@page{size:80mm ' + hmm + 'mm;margin:0}';
+        const hmm = Math.max(60, Math.ceil((px * 25.4) / 96) + 8);
+        st.textContent = '@page{size:80mm ' + hmm + 'mm;margin:4mm}';
       } else {
         st.textContent = '@page{size:A4;margin:8mm}';
       }
