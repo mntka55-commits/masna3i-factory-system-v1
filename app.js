@@ -1,11 +1,19 @@
 const SUPABASE_URL = 'https://favitcmfzdlvgtwicxmb.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_to-VILINGqpWLu7Sod8ULQ_YBGMP7MZ';
+const INITIAL_AUTH_URL = {
+  hash: (typeof location !== 'undefined' ? location.hash : '') || '',
+  search: (typeof location !== 'undefined' ? location.search : '') || '',
+};
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const app = document.getElementById('app');
-const INITIAL_AUTH_HASH = (typeof location !== 'undefined' ? location.hash : '') || '';
-if (/type=recovery/.test(INITIAL_AUTH_HASH)) window.__masna3iRecoveryMode = true;
+const INITIAL_AUTH_HASH = INITIAL_AUTH_URL.hash;
+const RECOVERY_HASH = /type=recovery/.test(INITIAL_AUTH_URL.hash);
+const RECOVERY_QUERY = /(^|[?&])reset=1(&|$)/.test(INITIAL_AUTH_URL.search);
+const RECOVERY_LINK_ERROR = /error=/.test(INITIAL_AUTH_URL.hash) && /otp_expired|access_denied|invalid|expired/i.test(INITIAL_AUTH_URL.hash);
+if (RECOVERY_HASH || RECOVERY_QUERY) window.__masna3iRecoveryMode = true;
+if (RECOVERY_LINK_ERROR) { window.__masna3iRecoveryMode = true; window.__masna3iRecoveryError = true; }
 try {
-  const authCode = new URLSearchParams(location.search).get('code');
+  const authCode = new URLSearchParams(INITIAL_AUTH_URL.search).get('code');
   if (authCode) { window.__masna3iRecoveryMode = true; client.auth.exchangeCodeForSession(authCode).catch(() => {}); }
 } catch (_) {}
 
@@ -209,7 +217,7 @@ function resetRequestScreen(prefillEmail = '', message = '', kind = '') {
     const email = document.getElementById('resetEmail').value.trim();
     if (!email) return;
     setStatus('جارٍ إرسال اللينك…');
-    const redirectTo = `${location.origin}${location.pathname}`;
+    const redirectTo = `${location.origin}${location.pathname}?reset=1`;
     const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) return setStatus(`تعذر إرسال اللينك: ${error.message}`, 'error');
     resetRequestScreen(email, 'لو الإيميل ده مسجل عندنا، هيوصلك لينك لتحديد كلمة مرور جديدة خلال دقيقة. راجع الوارد والسبام.', 'info');
@@ -229,8 +237,15 @@ function newPasswordScreen(message = '') {
           <label>تأكيد كلمة المرور<input id="newPw2" type="password" autocomplete="new-password" minlength="8" required /></label>
           <button type="submit">حفظ كلمة المرور والدخول</button>
         </form>
+        <button type="button" id="newPwNewLink" class="link-button" style="margin-top:14px">مش شغال؟ اطلب لينك جديد</button>
       </div>
     </div>`;
+  const newLinkBtn = document.getElementById('newPwNewLink');
+  if (newLinkBtn) newLinkBtn.onclick = () => {
+    window.__masna3iRecoveryMode = false;
+    window.__masna3iRecoveryError = false;
+    resetRequestScreen('', '', '');
+  };
   document.getElementById('newPwForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const p1 = document.getElementById('newPw').value;
@@ -248,6 +263,8 @@ function newPasswordScreen(message = '') {
     if (error) return setStatus(`تعذر حفظ كلمة المرور: ${error.message}`, 'error');
     window.__masna3iPwSet = true;
     window.__masna3iRecoveryMode = false;
+    window.__masna3iRecoveryError = false;
+    try { history.replaceState(null, '', location.pathname); } catch (_) {}
     setStatus('تم حفظ كلمة المرور. جارٍ الدخول…', 'info');
     await new Promise((resolve) => setTimeout(resolve, 800));
     await route();
@@ -348,6 +365,7 @@ function table(headers, rows, empty = 'لا توجد حركات مسجلة حت�
 
 
 async function renderRoute(force = false) {
+  if (window.__masna3iRecoveryMode && !window.__masna3iPwSet) return;
   const token = ++renderToken;
   if (force) clearReadCache();
 
@@ -401,9 +419,8 @@ function bindInnerNav() {
 }
 
 async function route() {
-  if (window.__masna3iRecoveryMode && !window.__masna3iPwSet) return newPasswordScreen();
-  if (/error=/.test(INITIAL_AUTH_HASH) && /otp_expired|access_denied/.test(INITIAL_AUTH_HASH)) {
-    return loginScreen('لينك الاستعادة انتهت صلاحيته. اطلب لينك جديد من «نسيت كلمة المرور؟».');
+  if (window.__masna3iRecoveryMode && !window.__masna3iPwSet) {
+    return newPasswordScreen(window.__masna3iRecoveryError ? 'اللينك ده انتهت صلاحيته أو اتستخدم قبل كده. اطلب لينك جديد.' : '');
   }
   if (routeInFlight) return routeInFlight;
   routeInFlight = (async () => {
