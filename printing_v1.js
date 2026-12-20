@@ -134,7 +134,15 @@
       document.getElementById('invoicePageSize')?.remove();
       const st = document.createElement('style');
       st.id = 'invoicePageSize';
-      st.textContent = mode === 'thermal' ? '@page{size:80mm auto;margin:2mm}' : '@page{size:A4;margin:8mm}';
+      if (mode === 'thermal') {
+        document.body.classList.add('view-thermal');
+        const th = document.querySelector('#invoicePrintRoot .invoice-sheet.thermal');
+        const px = th ? th.getBoundingClientRect().height : 0;
+        const hmm = Math.max(80, Math.ceil((px * 25.4) / 96) + 4);
+        st.textContent = '@page{size:80mm ' + hmm + 'mm;margin:0}';
+      } else {
+        st.textContent = '@page{size:A4;margin:8mm}';
+      }
       document.head.appendChild(st);
       document.body.classList.remove('printing-invoice', 'printing-thermal');
       document.body.classList.add(mode === 'thermal' ? 'printing-thermal' : 'printing-invoice');
