@@ -21,7 +21,7 @@
         <td>${escapeHtml(r.invoice_date || '—')}</td>
         <td>${escapeHtml(kind(r.sale_kind))}</td>
         <td><b>${money(r.invoice_total)}</b></td>
-        <td><button type="button" class="button secondary" data-print-invoice="${escapeHtml(r.invoice_id)}">عرض / طباعة</button>${r.sale_kind === 'clearance_sale' ? '' : ` <button type="button" class="table-button" data-cancel-invoice="${escapeHtml(r.invoice_id)}" data-cancel-label="${escapeHtml(r.invoice_number)}">إلغاء</button>`}</td>
+        <td><button type="button" class="button secondary" data-print-invoice="${escapeHtml(r.invoice_id)}">عرض / طباعة</button>${r.sale_kind === 'normal_sale' ? ` <button type="button" class="table-button" data-edit-invoice="${escapeHtml(r.invoice_id)}">تعديل</button>` : ''}${r.sale_kind === 'clearance_sale' ? '' : ` <button type="button" class="table-button" data-cancel-invoice="${escapeHtml(r.invoice_id)}" data-cancel-label="${escapeHtml(r.invoice_number)}">إلغاء</button>`}</td>
       </tr>`;
     });
 
