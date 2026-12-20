@@ -134,6 +134,14 @@
     document.body.classList.remove('view-thermal');
     document.body.insertAdjacentHTML('beforeend', '<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceSaleReturn">مرتجع</button><button id="invoiceSaleDiscount">خصم</button><button id="toggleThermal">معاينة حراري</button><button id="doPrint">طباعة A4</button><button id="doPrintThermal">طباعة حراري</button></div>' + a4 + thermal + '</div>');
     const root = document.getElementById('invoicePrintRoot');
+    // Fit the A4 sheet to narrow screens so nothing is cut off on a phone.
+    (() => {
+      const sheet = root.querySelector('.invoice-sheet.a4');
+      if (!sheet) return;
+      const avail = (root.clientWidth || window.innerWidth) - 16;
+      const scale = Math.min(1, avail / 794);
+      if (scale < 1) root.style.setProperty('--fit-scale', scale.toFixed(3));
+    })();
     document.getElementById('closePrint').onclick = () => { document.body.classList.remove('view-thermal'); document.getElementById('invoicePrintRoot')?.remove(); };
     document.getElementById('invoiceSaleReturn').onclick = () => {
       if (typeof window.openSaleDiscountReturn !== 'function') { alert('شاشة المرتجع غير جاهزة.'); return; }

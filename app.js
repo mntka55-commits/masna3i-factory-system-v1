@@ -338,13 +338,20 @@ async function buildShell() {
         <div class="side-footer"><div class="factory-chip"><b>${escapeHtml(state.factory?.name || 'المصنع')}</b><span>${escapeHtml(state.membership?.role || '')}</span></div><button id="logout" class="logout">↪ تسجيل الخروج</button></div>
       </aside>
       <main class="content-shell">
-        <header class="topbar"><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">الرئيسية</h1></div><div class="top-actions"><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
+        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="القائمة" title="القائمة">☰</button><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">الرئيسية</h1></div></div><div class="top-actions"><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
         <div class="global-status"></div>
         <section id="view" class="view"></section>
       </main>
+      <div class="nav-backdrop" id="navBackdrop"></div>
     </div>`;
 
   bindNavigation();
+  const closeNav = () => document.body.classList.remove('nav-open');
+  document.getElementById('navToggle').onclick = () => document.body.classList.toggle('nav-open');
+  document.getElementById('navBackdrop').onclick = closeNav;
+  document.querySelector('.sidebar nav')?.addEventListener('click', (event) => {
+    if (event.target.closest('[data-nav]')) closeNav();
+  });
   document.getElementById('refresh').onclick = () => renderRoute(true);
   document.getElementById('logout').onclick = async () => { await client.auth.signOut(); await route(); };
 }
