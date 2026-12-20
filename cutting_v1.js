@@ -177,6 +177,9 @@
     modelSelect.onchange = () => { loadModelAccessories(modelSelect.value); };
     piecesInput.oninput = renderAccessoryNote;
     renderAccessoryNote();
+    // A restored draft fills the model select without firing change, so pick the
+    // accessories up again once the form has settled.
+    setTimeout(() => { if (modelSelect.value) loadModelAccessories(modelSelect.value); }, 400);
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
