@@ -7,8 +7,8 @@
     const [inv, lines, mats, suppliers, totals] = await Promise.all([
       db.from('purchase_invoices').select('id,invoice_number,supplier_id,purchase_date,notes').eq('id',purchaseId).limit(1),
       db.from('purchase_lines').select('id,material_id,quantity,unit_price,color,line_total').eq('purchase_invoice_id',purchaseId).order('id'),
-      db.from('materials').select('id,code,name,unit'),
-      db.from('suppliers').select('id,name'),
+      db.from('materials').select('id,code,name,unit').eq('active', true),
+      db.from('suppliers').select('id,name').eq('active', true),
       db.from('v_purchase_totals').select('purchase_invoice_id,total_amount').eq('purchase_invoice_id',purchaseId).limit(1)
     ]);
     const error=inv.error||lines.error||mats.error||suppliers.error||totals.error;

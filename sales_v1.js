@@ -12,7 +12,7 @@
   async function loadReadyModels() {
     const [{ data: ready, error: re }, { data: models, error: me }] = await Promise.all([
       client.from('v_ready_balances').select('model_id,model_code,model_name,ready_pieces').gt('ready_pieces', 0).order('model_code'),
-      client.from('models').select('id,code,name,selling_price').order('code'),
+      client.from('models').select('id,code,name,selling_price').eq('active', true).order('code'),
     ]);
     if (re) throw re;
     if (me) throw me;
@@ -47,7 +47,7 @@
     }
 
     document.querySelector('.modal-backdrop.sale-modal')?.remove();
-    const { data: customers, error: customersError } = await client.from('customers').select('id,code,name').order('name');
+    const { data: customers, error: customersError } = await client.from('customers').select('id,code,name').eq('active', true).order('name');
     if (customersError) { alert(`تعذر تحميل العملاء: ${customersError.message}`); return; }
     const optionsCustomers = (customers || []).map((c) => `<option value="${c.id}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
     const modal = document.createElement('div');

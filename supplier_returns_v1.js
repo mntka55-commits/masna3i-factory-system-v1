@@ -18,10 +18,10 @@
 
   async function loadContext() {
     const results = await Promise.all([
-      client.from('suppliers').select('id,name').order('name'),
+      client.from('suppliers').select('id,name').eq('active', true).order('name'),
       client.from('purchase_invoices').select('id,supplier_id,invoice_number,purchase_date').order('purchase_date', { ascending: false }),
       client.from('purchase_lines').select('id,purchase_invoice_id,material_id,quantity,unit_price').order('created_at'),
-      client.from('materials').select('id,code,name,unit'),
+      client.from('materials').select('id,code,name,unit').eq('active', true),
       client.from('inventory_layers').select('source_purchase_line_id,remaining_quantity'),
       client.from('supplier_return_lines').select('purchase_line_id,quantity'),
       client.from('v_supplier_returns_report').select('id,return_number,supplier_id,supplier_name,return_date,approved_total,line_count,notes').order('return_date', { ascending: false }).limit(20)

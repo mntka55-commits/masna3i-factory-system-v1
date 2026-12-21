@@ -269,7 +269,7 @@
   function openCustomerPicker() {
     document.getElementById('customerPickerModal')?.remove();
     const supabase = c();
-    supabase.from('customers').select('id,code,name').order('name').then(async ({ data: customers, error }) => {
+    supabase.from('customers').select('id,code,name').eq('active', true).order('name').then(async ({ data: customers, error }) => {
       if (error) return alert('تعذر تحميل العملاء: ' + error.message);
       const ids = (customers || []).map((x) => x.id);
       let balances = [];

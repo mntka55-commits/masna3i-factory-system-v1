@@ -11,7 +11,7 @@
     const [invRes, linesRes, modelsRes, readyRes] = await Promise.all([
       c.from('invoices').select('id,invoice_number,sale_id').eq('id', invoiceId).maybeSingle(),
       c.from('invoice_lines').select('id,model_id,quantity,unit_price').eq('invoice_id', invoiceId),
-      c.from('models').select('id,code,name').order('name'),
+      c.from('models').select('id,code,name').eq('active', true).order('name'),
       c.from('v_ready_balances').select('model_id,ready_pieces'),
     ]);
     if (invRes.error || !invRes.data) { alert('تعذر تحميل الفاتورة: ' + (invRes.error?.message || 'غير موجودة')); return; }

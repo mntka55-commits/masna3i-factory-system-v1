@@ -24,8 +24,8 @@
       client.from('sales').select('id,customer_id,sale_date,sale_kind'),
       client.from('sale_lines').select('id,sale_id,model_id,quantity,unit_price'),
       client.from('invoices').select('id,sale_id,invoice_number,invoice_date'),
-      client.from('customers').select('id,code,name'),
-      client.from('models').select('id,code,name'),
+      client.from('customers').select('id,code,name').eq('active', true),
+      client.from('models').select('id,code,name').eq('active', true),
       Promise.all([
         client.from('v_return_damage_balances').select('return_damage_lot_id,return_line_id,remaining_pieces').gt('remaining_pieces',0),
         client.from('ready_lots').select('id,source_return_line_id,remaining_pieces').gt('remaining_pieces',0),

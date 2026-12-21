@@ -11,8 +11,8 @@
 
   async function loadData() {
     const [{ data: suppliers, error: se }, { data: materials, error: me }] = await Promise.all([
-      client.from('suppliers').select('id,name').order('name'),
-      client.from('materials').select('id,code,name,kind,unit').order('name'),
+      client.from('suppliers').select('id,name').eq('active', true).order('name'),
+      client.from('materials').select('id,code,name,kind,unit').eq('active', true).order('name'),
     ]);
     if (se) throw se;
     if (me) throw me;

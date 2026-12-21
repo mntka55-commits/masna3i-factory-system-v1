@@ -86,7 +86,7 @@
     if (typeof bindInnerNav === 'function') bindInnerNav();
 
     document.getElementById('addModelMaterial').onclick = async () => {
-      const all = await client.from('materials').select('id,code,name,kind,unit').order('name');
+      const all = await client.from('materials').select('id,code,name,kind,unit').eq('active', true).order('name');
       if (all.error) return setStatus('تعذر تحميل الخامات: ' + all.error.message, 'error');
       const used = new Set(materialRows.map(r=>r.material_id));
       const options = (all.data || []).filter(m=>!used.has(m.id)).map(m => '<option value="' + esc(m.id) + '">' + esc(m.name) + ' — ' + esc(m.code) + ' (' + (m.kind === 'fabric' ? 'قماش' : 'إكسسوار') + ')</option>').join('');

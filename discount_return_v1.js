@@ -41,7 +41,7 @@
 
     const [lines, models, rets] = await Promise.all([
       client.from('sale_lines').select('id,model_id,quantity,unit_price').eq('sale_id', saleId),
-      client.from('models').select('id,code,name'),
+      client.from('models').select('id,code,name').eq('active', true),
       client.from('returns').select('id').eq('sale_id', saleId),
     ]);
     if (lines.error) return alert('تعذر تحميل بنود الفاتورة: ' + lines.error.message);
@@ -154,7 +154,7 @@
 
     const [lines, materials, srl] = await Promise.all([
       client.from('purchase_lines').select('id,material_id,quantity,unit_price,color').eq('purchase_invoice_id', purchaseInvoiceId),
-      client.from('materials').select('id,code,name,unit'),
+      client.from('materials').select('id,code,name,unit').eq('active', true),
       client.from('supplier_return_lines').select('purchase_line_id,quantity'),
     ]);
     if (lines.error) return alert('تعذر تحميل بنود الشراء: ' + lines.error.message);
